@@ -66,4 +66,10 @@ public abstract record Command
     /// Command for stopping the current operation.
     /// </summary>
     public sealed record Stop : Command;
+
+    /// <summary>
+    /// Command telling the window which theme the page shows, so its title bar can match.
+    /// </summary>
+    /// <param name="Theme">The page's theme.</param>
+    public sealed record SetTheme(Theme Theme) : Command;
 }

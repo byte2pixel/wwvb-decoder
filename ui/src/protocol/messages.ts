@@ -132,6 +132,10 @@ export const sourceStatusSchema = z.object({
 
 export type SourceStatus = z.infer<typeof sourceStatusSchema>;
 
+/** The page's two themes. */
+export const themeSchema = z.enum(["dark", "light"]);
+export type Theme = z.infer<typeof themeSchema>;
+
 /** What the host remembers of the page's choices. It comes once, last in the reply to hello. */
 export const selectionSchema = z.object({
   source: z.enum(["serial", "replay", "synthetic"]),
@@ -268,5 +272,6 @@ export const commandSchema = z.discriminatedUnion("command", [
   z.object({ command: z.literal("listPorts") }),
   z.object({ command: z.literal("listCaptures") }),
   z.object({ command: z.literal("stop") }),
+  z.object({ command: z.literal("setTheme"), theme: themeSchema }),
 ]);
 export type Command = z.infer<typeof commandSchema>;

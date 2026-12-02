@@ -43,6 +43,12 @@ public sealed class SourceController(
     private const string BannerPrefix = "# wwvb-edge-logger ";
 
     /// <summary>
+    /// The page's theme as it was last set. The window starts in it: the title bar, the loading
+    /// view, and the color scheme the page reads before it draws.
+    /// </summary>
+    public Theme Theme => _remembered.Theme;
+
+    /// <summary>
     /// The current source status.
     /// </summary>
     public SourceStatus Status { get; private set; } = Idle;
@@ -130,6 +136,9 @@ public sealed class SourceController(
                 await StopRunAsync();
                 SetStatus(Idle);
                 Remember(_remembered with { Running = false });
+                break;
+            case Command.SetTheme theme:
+                Remember(_remembered with { Theme = theme.Theme });
                 break;
             default:
                 throw new UnreachableException("Unknown command type: " + command.GetType().Name);

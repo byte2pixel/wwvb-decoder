@@ -15,7 +15,8 @@ const takesKeys = (target: EventTarget | null): boolean =>
 
 /**
  * Runs the keyboard map for the whole page while the component is mounted. The bridge is for
- * the one key that changes what the host runs, `D`.
+ * the key that changes what the host runs, `D`, and for `T`, whose theme the host's title bar
+ * follows.
  */
 export function useKeyboard(bridge: Bridge): void {
   useEffect(() => {
@@ -43,7 +44,7 @@ export function useKeyboard(bridge: Bridge): void {
           setDrawer(action.drawer);
           break;
         case "theme":
-          toggleTheme();
+          toggleTheme(bridge);
           break;
         case "noiseDemo": {
           // The same two steps as the app bar's own controls: the pick, then the command.

@@ -1,10 +1,10 @@
 #Requires -Version 7
 <#
 .SYNOPSIS
-    Builds the folder that goes to the presentation laptop: the app, the tools, and the captures.
+    Builds a folder that runs on any 64-bit Windows 11 PC: the app, the tools, and the captures.
 .DESCRIPTION
     Publishes WwvbDecoder.Host and WwvbDecoder.Tools for win-x64, each as one self-contained
-    exe, so the laptop needs no .NET SDK or runtime. The page is built by the Host's publish
+    exe, so the PC needs no .NET SDK or runtime. The page is built by the Host's publish
     (npm run build) and lands in wwwroot beside the exe. The captures are copied beside it too,
     because the app lists the captures folder it finds at or above the exe.
 
@@ -13,7 +13,7 @@
     alone, and the script stops.
 .EXAMPLE
     ./publish.ps1
-    ./publish.ps1 -Output D:\demo\wwvb-decoder
+    ./publish.ps1 -Output D:\apps\wwvb-decoder
 #>
 param(
     [string] $Output = (Join-Path $PSScriptRoot 'publish')
@@ -91,7 +91,7 @@ try {
 }
 finally { Pop-Location }
 
-# What the laptop cannot do without.
+# What the app and the tools cannot run without.
 $needed = @(
     $hostExe
     'wwwroot/index.html'
@@ -101,9 +101,8 @@ $needed = @(
 $missing = @($needed | Where-Object { -not (Test-Path (Join-Path $Output $_)) })
 if ($missing) { throw "The publish folder is missing: $($missing -join ', ')" }
 $captureCount = @(Get-ChildItem (Join-Path $Output 'captures') -Filter '*.edges.txt').Count
-if ($captureCount -eq 0) { throw 'No capture was copied, so the laptop would have nothing to replay.' }
+if ($captureCount -eq 0) { throw 'No capture was copied, so Replay would have nothing to list.' }
 
 $megabytes = [int]((Get-ChildItem -Recurse -File $Output | Measure-Object Length -Sum).Sum / 1MB)
 Write-Host "`nPublished to $Output in $([int]$timer.Elapsed.TotalSeconds)s: $megabytes MB, $captureCount captures." -ForegroundColor Green
 Write-Host (Get-Content (Join-Path $Output 'version.txt'))
-Write-Host 'Copy the whole folder to the laptop. The exe does not run without wwwroot beside it.'

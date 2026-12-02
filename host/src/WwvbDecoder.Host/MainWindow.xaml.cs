@@ -2,8 +2,12 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using WwvbDecoder.Host.Bridge;
+using WwvbDecoder.Host.Chrome;
 using WwvbDecoder.Host.Services;
 #if DEBUG
 using System.Diagnostics.CodeAnalysis;
@@ -31,6 +35,12 @@ public partial class MainWindow
 
     private readonly SourceController _controller;
 
+    /// <summary>
+    /// Shows the page when it has loaded and still not said <c>hello</c>: a script that failed,
+    /// or Vite's error overlay, would otherwise stay hidden behind the loading view.
+    /// </summary>
+    private readonly DispatcherTimer _showPageAnyway = new() { Interval = TimeSpan.FromSeconds(3) };
+
     /// <summary>What the window was before <c>F11</c> made it full screen, or null when it is not.</summary>
     private (WindowState State, WindowStyle Style, ResizeMode Resize)? _beforeFullScreen;
 
@@ -42,6 +52,7 @@ public partial class MainWindow
     {
         _controller = controller;
         InitializeComponent();
+        _showPageAnyway.Tick += (_, _) => ShowPage();
         _ = InitializeAsync();
     }
 
@@ -52,6 +63,17 @@ public partial class MainWindow
     /// </summary>
     /// <param name="json">The message, already serialized.</param>
     public void PostWebMessage(string json) => Wv.CoreWebView2?.PostWebMessageAsJson(json);
+
+    /// <summary>
+    /// Colors the window for the remembered theme as soon as it has a handle, before it is first
+    /// drawn: the title bar, and the loading view that shows while the page loads.
+    /// </summary>
+    /// <param name="e">Unused.</param>
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        ApplyTheme(_controller.Theme);
+    }
 
     /// <summary>
     /// Takes <c>F11</c> for full screen. The key arrives here whether the page or the window
@@ -92,6 +114,52 @@ public partial class MainWindow
         WindowState = next.State;
     }
 
+    /// <summary>
+    /// Gives the window the page's colors for <paramref name="theme"/>, and tells WebView2,
+    /// whose color scheme the script in <c>index.html</c> reads before the page draws.
+    /// </summary>
+    private void ApplyTheme(Theme theme)
+    {
+        TitleBar.Apply(new WindowInteropHelper(this).Handle, TitleBarColors.For(theme));
+
+        ThemeColors colors = ThemeColors.For(theme);
+        (byte r, byte g, byte b) = ThemeColors.Rgb(colors.Background);
+        Background = Brush(colors.Background);
+        LoadingWave.Stroke = Brush(colors.Signal);
+        LoadingTitle.Foreground = Brush(colors.Foreground);
+        Wv.DefaultBackgroundColor = System.Drawing.Color.FromArgb(r, g, b);
+        if (Wv.CoreWebView2 is { } core)
+        {
+            core.Profile.PreferredColorScheme =
+                theme == Theme.Dark
+                    ? CoreWebView2PreferredColorScheme.Dark
+                    : CoreWebView2PreferredColorScheme.Light;
+        }
+    }
+
+    private static SolidColorBrush Brush(string css)
+    {
+        (byte r, byte g, byte b) = ThemeColors.Rgb(css);
+        SolidColorBrush brush = new(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+
+    /// <summary>
+    /// Shows the page in place of the loading view: on its <c>hello</c>, which it says once React
+    /// has mounted; on a navigation that failed, so its error shows; or 3 s after a load that
+    /// brought no <c>hello</c>. A hidden page paints nothing, so it paints its first frame here.
+    /// </summary>
+    private void ShowPage()
+    {
+        _showPageAnyway.Stop();
+        Loading.Visibility = Visibility.Collapsed;
+        Wv.Visibility = Visibility.Visible;
+
+        // The page's keys work from the start, with no click on the page first.
+        Wv.Focus();
+    }
+
     private async Task InitializeAsync()
     {
         try
@@ -109,9 +177,20 @@ public partial class MainWindow
                 );
                 await Wv.EnsureCoreWebView2Async(environment);
                 Wv.CoreWebView2.WebMessageReceived += OnWebMessageReceived;
+                Wv.CoreWebView2.NavigationCompleted += (_, e) =>
+                {
+                    if (!e.IsSuccess)
+                    {
+                        ShowPage();
+                    }
+                    else if (Wv.Visibility != Visibility.Visible)
+                    {
+                        _showPageAnyway.Start();
+                    }
+                };
 
-                // The page's keys work from the start, with no click on the page first.
-                Wv.CoreWebView2.NavigationCompleted += (_, _) => Wv.Focus();
+                // The color scheme, before the page loads and reads it.
+                ApplyTheme(_controller.Theme);
 #if !DEBUG
                 // A desktop app, not a browser: F5 and Ctrl+R load nothing again, F12 opens
                 // no tools, and the right mouse button opens no menu. The keys still reach
@@ -182,6 +261,18 @@ public partial class MainWindow
 
         try
         {
+            switch (command)
+            {
+                // React has mounted.
+                case Command.Hello:
+                    ShowPage();
+                    break;
+                // The window follows the page's theme; the controller remembers it.
+                case Command.SetTheme setTheme:
+                    ApplyTheme(setTheme.Theme);
+                    break;
+            }
+
             await _controller.HandleAsync(command);
         }
         catch (Exception ex)

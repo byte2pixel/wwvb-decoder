@@ -12,13 +12,13 @@ const files = readdirSync(examplesDir)
   .sort();
 
 describe("message examples", () => {
-  it("has 21 example files", () => {
-    expect(files).toHaveLength(21);
+  it("has 22 example files", () => {
+    expect(files).toHaveLength(22);
   });
 
-  it("has 8 command files and 13 host message files", () => {
+  it("has 9 command files and 13 host message files", () => {
     const commands = files.filter((f) => f.startsWith("command-"));
-    expect(commands).toHaveLength(8);
+    expect(commands).toHaveLength(9);
     expect(files.length - commands.length).toBe(13);
   });
 });
