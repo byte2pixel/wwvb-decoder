@@ -39,6 +39,9 @@ public static class CommandJson
                 "listPorts" => new Command.ListPorts(),
                 "listCaptures" => new Command.ListCaptures(),
                 "stop" => new Command.Stop(),
+                "setTheme" => new Command.SetTheme(
+                    ParseTheme(root.GetProperty("theme").GetString())
+                ),
                 _ => null,
             };
             return command is not null;
@@ -76,5 +79,13 @@ public static class CommandJson
             "low" => PinLevel.Low,
             "high" => PinLevel.High,
             _ => throw new FormatException($"Unknown pin level '{level}'."),
+        };
+
+    private static Theme ParseTheme(string? theme) =>
+        theme switch
+        {
+            "dark" => Theme.Dark,
+            "light" => Theme.Light,
+            _ => throw new FormatException($"Unknown theme '{theme}'."),
         };
 }

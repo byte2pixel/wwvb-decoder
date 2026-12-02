@@ -492,7 +492,8 @@ type Command =
   | { command: "setReducedCarrierLevel"; level: PinLevel }
   | { command: "listPorts" }
   | { command: "listCaptures" }
-  | { command: "stop" };
+  | { command: "stop" }
+  | { command: "setTheme"; theme: "dark" | "light" };
 ```
 
 ### `hello`
@@ -583,6 +584,20 @@ Cancels the current run and disposes the source. The host answers with `sourceSt
 { "command": "stop" }
 ```
 
+### `setTheme`
+
+Sent each time the page switches between its dark and light themes, by the app bar's button or by `T`. The host colors the window's title bar to match the app bar: dark mode for the caption buttons, the page's `--bar` for the bar, and its `--foreground` for the title. It remembers the theme, as [What the host remembers](#what-the-host-remembers) says, and sends no answer.
+
+The page learns the remembered theme from no message. Before it loads the page, the host sets WebView2's preferred color scheme to the theme, and a script at the top of `index.html` reads `prefers-color-scheme` before anything is drawn, so the page starts in its theme. Each `setTheme` sets the color scheme again, so a reloaded page keeps the theme too. In a browser the script reads the system's color scheme.
+
+At launch, until the page says `hello`, the window shows a loading view in the remembered theme's colors: the icon's waveform in `--signal` and the app's name in `--foreground`, on `--background`, under a title bar in `--bar`. The page is hidden until that `hello`, or until a navigation fails, so that its error shows.
+
+The colors live in two places: `ui/src/index.css`, and `ThemeColors` in the host. A host test reads the stylesheet and fails when they differ. On Windows 10 the bar keeps its system color, because only Windows 11 lets a program set it; dark mode still applies.
+
+```json
+{ "command": "setTheme", "theme": "dark" }
+```
+
 ## What the host remembers
 
 The host keeps the page's choices in a file, so that the app starts the way it was left. On the day of a talk that means: start the app, and the receiver is being decoded again without a click.
@@ -599,15 +614,16 @@ The host keeps the page's choices in a file, so that the app starts the way it w
   "speed": 10,
   "noise": 0.1,
   "reducedCarrierLevel": "high",
-  "running": true
+  "running": true,
+  "theme": "light"
 }
 ```
 
-The first six are the fields of [`selection`](#selection), with one difference: `capture` is the file's name and not its path. The folder that holds the app can be copied to another place, or to the laptop, and the name still finds the capture in the captures directory beside it. `running` says whether a source was running when the file was last written.
+`running` and `theme` aside, these are the fields of [`selection`](#selection), with one difference: `capture` is the file's name and not its path. The folder that holds the app can be copied to another place, or to the laptop, and the name still finds the capture in the captures directory beside it. `running` says whether a source was running when the file was last written.
 
-The file follows the serialization rules at the top of this document. Without a file the values are `synthetic`, `null`, `null`, 1, 0, `high`, and `false`.
+The file follows the serialization rules at the top of this document. Without a file the values are `synthetic`, `null`, `null`, 1, 0, `high`, `false`, and `dark`.
 
-- **Reading.** Once, when the host starts. A file that is missing, cannot be read, is not JSON, or holds a value that is not valid gives the defaults, all of them, and a line in the log. Valid means: all seven properties are there, `source` is one of the three, `port` and `capture` are strings or `null`, `speed` is a finite number of 0 or more, `noise` is from 0 to 1, `reducedCarrierLevel` is `high` or `low`, and `running` is `true` or `false`. An enum written as a number is not valid. An unknown property is ignored. Nothing in the file can stop the host from starting.
+- **Reading.** Once, when the host starts. A file that is missing, cannot be read, is not JSON, or holds a value that is not valid gives the defaults, all of them, and a line in the log. Valid means: the first seven properties are there, `source` is one of the three, `port` and `capture` are strings or `null`, `speed` is a finite number of 0 or more, `noise` is from 0 to 1, `reducedCarrierLevel` is `high` or `low`, `running` is `true` or `false`, and `theme`, when it is there, is `dark` or `light`. A file without `theme`, written before the theme was remembered, keeps its other values and reads as `dark`. An enum written as a number is not valid. An unknown property is ignored. Nothing in the file can stop the host from starting.
 - **Writing.** In the command that changed a value, before the command returns. A file that cannot be written is logged, and the command carries on.
 
 ### What changes it
@@ -620,7 +636,8 @@ The file follows the serialization rules at the top of this document. Without a 
 | `setReplaySpeed` | `speed`, while a replay is running. At any other time the command is ignored, and nothing is remembered |
 | `setNoise` | `noise`, while the synthetic source is running. At any other time the command is ignored, and nothing is remembered |
 | `setReducedCarrierLevel` | `reducedCarrierLevel` |
-| `stop` | That no source is running. The six values stay |
+| `setTheme` | `theme` |
+| `stop` | That no source is running. The other values stay |
 
 - A `selectSource` is remembered when its answer is `running`. One that is refused, a capture that cannot be read or a noise out of range, changes nothing.
 - A run that ends on its own or fails changes nothing either. A logger that was unplugged in the middle of a run is still the remembered source, and still counts as running, the next time the host starts.
@@ -628,7 +645,7 @@ The file follows the serialization rules at the top of this document. Without a 
 
 ### At launch
 
-The remembered level goes to stage 2 before any source starts.
+The remembered level goes to stage 2 before any source starts, and the remembered theme to the window and to WebView2's color scheme, as [`setTheme`](#settheme) says.
 
 After its reply to the first `hello`, the host starts the remembered source if one was running. A source that cannot be started as remembered is replaced by the newest capture, the first item of `captures`, at the remembered speed:
 

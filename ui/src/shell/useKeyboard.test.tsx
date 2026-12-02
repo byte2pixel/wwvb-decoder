@@ -81,15 +81,23 @@ describe("useKeyboard", () => {
     expect(ui().focus).toBeNull();
   });
 
-  it("switches the theme on T", async () => {
+  it("switches the theme on T and tells the host", async () => {
     const user = userEvent.setup();
     render(<Page />);
 
     await user.keyboard("t");
     expect(isDark()).toBe(true);
+    expect(bridge.send).toHaveBeenLastCalledWith({
+      command: "setTheme",
+      theme: "dark",
+    });
 
     await user.keyboard("t");
     expect(isDark()).toBe(false);
+    expect(bridge.send).toHaveBeenLastCalledWith({
+      command: "setTheme",
+      theme: "light",
+    });
   });
 
   it("starts the noise demo on D, and the picks show it", async () => {

@@ -703,17 +703,27 @@ describe("AppBar", () => {
     expect(bridge.send).not.toHaveBeenCalled();
   });
 
-  it("switches between the dark and light themes", async () => {
+  it("switches between the dark and light themes and tells the host", async () => {
     const user = userEvent.setup();
     document.documentElement.classList.add("dark");
-    render(<AppBar bridge={fakeBridge()} />);
+    const bridge = fakeBridge();
+    render(<AppBar bridge={bridge} />);
     const theme = screen.getByRole("button", { name: "Switch theme" });
 
     await user.click(theme);
     expect(document.documentElement).not.toHaveClass("dark");
+    expect(bridge.send).toHaveBeenLastCalledWith({
+      command: "setTheme",
+      theme: "light",
+    });
 
     await user.click(theme);
     expect(document.documentElement).toHaveClass("dark");
+    expect(bridge.send).toHaveBeenLastCalledWith({
+      command: "setTheme",
+      theme: "dark",
+    });
+    expect(bridge.send).toHaveBeenCalledTimes(2);
   });
 
   it("asks for the shortcut list", async () => {

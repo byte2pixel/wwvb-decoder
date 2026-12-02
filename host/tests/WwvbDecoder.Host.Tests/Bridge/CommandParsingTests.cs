@@ -69,6 +69,23 @@ public class CommandParsingTests
         command.ShouldBeOfType<Command.SetReducedCarrierLevel>().Level.ShouldBe(PinLevel.High);
     }
 
+    [Fact]
+    public void TryParse_SetTheme_CarriesTheme()
+    {
+        CommandJson
+            .TryParse(Examples.ReadText("command-setTheme"), out Command? command)
+            .ShouldBeTrue();
+        command.ShouldBeOfType<Command.SetTheme>().Theme.ShouldBe(Theme.Dark);
+    }
+
+    [Fact]
+    public void TryParse_SetThemeLight_CarriesLight()
+    {
+        const string json = """{ "command": "setTheme", "theme": "light" }""";
+        CommandJson.TryParse(json, out Command? command).ShouldBeTrue();
+        command.ShouldBeOfType<Command.SetTheme>().Theme.ShouldBe(Theme.Light);
+    }
+
     [Theory]
     [InlineData("command-listPorts", typeof(Command.ListPorts))]
     [InlineData("command-listCaptures", typeof(Command.ListCaptures))]
@@ -85,6 +102,8 @@ public class CommandParsingTests
     [InlineData("""{ "command": "setNoise" }""")]
     [InlineData("""{ "command": "hello", "protocol": "one" }""")]
     [InlineData("""{ "command": "setReducedCarrierLevel", "level": "up" }""")]
+    [InlineData("""{ "command": "setTheme", "theme": "blue" }""")]
+    [InlineData("""{ "command": "setTheme" }""")]
     [InlineData("""{ "protocol": 1 }""")]
     [InlineData("""[1, 2]""")]
     [InlineData("not json")]

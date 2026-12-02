@@ -330,7 +330,7 @@ export function AppBar({ bridge }: Readonly<{ bridge: Bridge }>) {
               variant="ghost"
               size="icon-sm"
               aria-label="Switch theme"
-              onClick={toggleTheme}
+              onClick={() => toggleTheme(bridge)}
             />
           }
         >

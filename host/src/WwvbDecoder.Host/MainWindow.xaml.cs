@@ -2,8 +2,11 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
 using Microsoft.Web.WebView2.Core;
 using WwvbDecoder.Host.Bridge;
+using WwvbDecoder.Host.Chrome;
 using WwvbDecoder.Host.Services;
 #if DEBUG
 using System.Diagnostics.CodeAnalysis;
@@ -54,6 +57,17 @@ public partial class MainWindow
     public void PostWebMessage(string json) => Wv.CoreWebView2?.PostWebMessageAsJson(json);
 
     /// <summary>
+    /// Colors the window for the remembered theme as soon as it has a handle, before it is first
+    /// drawn: the title bar, and the loading view that shows while the page loads.
+    /// </summary>
+    /// <param name="e">Unused.</param>
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        ApplyTheme(_controller.Theme);
+    }
+
+    /// <summary>
     /// Takes <c>F11</c> for full screen. The key arrives here whether the page or the window
     /// has the keyboard: WebView2 raises the keys it calls accelerators, the function keys
     /// among them, as WPF key events on its control.
@@ -92,6 +106,50 @@ public partial class MainWindow
         WindowState = next.State;
     }
 
+    /// <summary>
+    /// Gives the window the page's colors for <paramref name="theme"/>, and tells WebView2,
+    /// whose color scheme the script in <c>index.html</c> reads before the page draws.
+    /// </summary>
+    private void ApplyTheme(Theme theme)
+    {
+        TitleBar.Apply(new WindowInteropHelper(this).Handle, TitleBarColors.For(theme));
+
+        ThemeColors colors = ThemeColors.For(theme);
+        (byte r, byte g, byte b) = ThemeColors.Rgb(colors.Background);
+        Background = Brush(colors.Background);
+        LoadingWave.Stroke = Brush(colors.Signal);
+        LoadingTitle.Foreground = Brush(colors.Foreground);
+        Wv.DefaultBackgroundColor = System.Drawing.Color.FromArgb(r, g, b);
+        if (Wv.CoreWebView2 is { } core)
+        {
+            core.Profile.PreferredColorScheme =
+                theme == Theme.Dark
+                    ? CoreWebView2PreferredColorScheme.Dark
+                    : CoreWebView2PreferredColorScheme.Light;
+        }
+    }
+
+    private static SolidColorBrush Brush(string css)
+    {
+        (byte r, byte g, byte b) = ThemeColors.Rgb(css);
+        SolidColorBrush brush = new(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+
+    /// <summary>
+    /// Shows the page in place of the loading view, once it has drawn: on its <c>hello</c>, or
+    /// on a navigation that failed, so its error shows.
+    /// </summary>
+    private void ShowPage()
+    {
+        Loading.Visibility = Visibility.Collapsed;
+        Wv.Visibility = Visibility.Visible;
+
+        // The page's keys work from the start, with no click on the page first.
+        Wv.Focus();
+    }
+
     private async Task InitializeAsync()
     {
         try
@@ -109,9 +167,16 @@ public partial class MainWindow
                 );
                 await Wv.EnsureCoreWebView2Async(environment);
                 Wv.CoreWebView2.WebMessageReceived += OnWebMessageReceived;
+                Wv.CoreWebView2.NavigationCompleted += (_, e) =>
+                {
+                    if (!e.IsSuccess)
+                    {
+                        ShowPage();
+                    }
+                };
 
-                // The page's keys work from the start, with no click on the page first.
-                Wv.CoreWebView2.NavigationCompleted += (_, _) => Wv.Focus();
+                // The color scheme, before the page loads and reads it.
+                ApplyTheme(_controller.Theme);
 #if !DEBUG
                 // A desktop app, not a browser: F5 and Ctrl+R load nothing again, F12 opens
                 // no tools, and the right mouse button opens no menu. The keys still reach
@@ -178,6 +243,18 @@ public partial class MainWindow
         {
             Trace.TraceWarning("Ignored web message: {0}", json);
             return;
+        }
+
+        switch (command)
+        {
+            // The page has drawn.
+            case Command.Hello:
+                ShowPage();
+                break;
+            // The window follows the page's theme; the controller remembers it.
+            case Command.SetTheme setTheme:
+                ApplyTheme(setTheme.Theme);
+                break;
         }
 
         try
