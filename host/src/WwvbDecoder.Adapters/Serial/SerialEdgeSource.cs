@@ -84,7 +84,13 @@ public sealed class SerialEdgeSource : IEdgeSource
 
             while (true)
             {
-                string? line = await reader.ReadLineAsync(ct).ConfigureAwait(false);
+                // A serial port on Windows ignores the token once its read is waiting, so the wait
+                // ends on the token and the finally closes the port, which ends the read.
+                string? line = await reader
+                    .ReadLineAsync(ct)
+                    .AsTask()
+                    .WaitAsync(ct)
+                    .ConfigureAwait(false);
                 if (line is null)
                 {
                     break;

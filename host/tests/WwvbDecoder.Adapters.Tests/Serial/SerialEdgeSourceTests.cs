@@ -382,6 +382,26 @@ public class SerialEdgeSourceTests
         second.ShouldBe([Reset("open"), Sample(200, PinLevel.Low)]);
     }
 
+    // 26
+    [Fact]
+    public async Task ReadAsync_CancelledWhileWaitingForALine_ThrowsWithoutTheLine()
+    {
+        // Arrange: a reader that ignores the token once it is waiting, as a serial port does
+        SilentReader reader = new();
+        await using SerialEdgeSource source = new("bench", reader);
+        using CancellationTokenSource cts = new();
+        Task<List<EdgeEvent>> reading = source.ReadAsync(cts.Token).ToListAsync(Ct).AsTask();
+        await reader.Waiting.WaitAsync(TimeSpan.FromSeconds(5), Ct);
+
+        // Act
+        await cts.CancelAsync();
+
+        // Assert: a read that waits for the line runs into the 5 s bound and fails as a timeout
+        await Should.ThrowAsync<OperationCanceledException>(
+            reading.WaitAsync(TimeSpan.FromSeconds(5), Ct)
+        );
+    }
+
     /// <summary>
     /// Reports end of stream when its text runs out, and can be given more text afterwards,
     /// so one reader can serve two enumerations.
@@ -412,5 +432,34 @@ public class SerialEdgeSourceTests
 
         public override ValueTask<string?> ReadLineAsync(CancellationToken cancellationToken) =>
             new(ReadLine());
+    }
+
+    /// <summary>
+    /// Never returns a line and ignores the token once it is waiting, as a serial port on
+    /// Windows does. Disposing it ends the waiting read, so the test leaves nothing running.
+    /// </summary>
+    private sealed class SilentReader : TextReader
+    {
+        private readonly TaskCompletionSource<string?> _line = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        private readonly TaskCompletionSource _waiting = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+
+        /// <summary>Completes when the first read starts waiting.</summary>
+        public Task Waiting => _waiting.Task;
+
+        public override ValueTask<string?> ReadLineAsync(CancellationToken cancellationToken)
+        {
+            _waiting.TrySetResult();
+            return new(_line.Task);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            _line.TrySetException(new ObjectDisposedException(nameof(SilentReader)));
+            base.Dispose(disposing);
+        }
     }
 }

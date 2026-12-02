@@ -71,7 +71,11 @@ internal sealed class RecordCommand : AsyncCommand<RecordCommand.Settings>
                     tally.LastMicros
                 )
             );
-            Console.WriteLine($"Wrote {settings.OutFile} with {tally.Samples} samples.");
+            Console.WriteLine(
+                tally.Samples == 0
+                    ? "No edges arrived, so no file was kept."
+                    : $"Wrote {settings.OutFile} with {tally.Samples} samples."
+            );
             return 0;
         }
         catch (Exception ex)
@@ -83,13 +87,16 @@ internal sealed class RecordCommand : AsyncCommand<RecordCommand.Settings>
             )
         {
             await Console.Error.WriteLineAsync(ex.Message);
+            return 1;
+        }
+        finally
+        {
+            // Nothing was recorded (the port never opened, or no edges came before Ctrl+C): leave
+            // no header-only file behind. The writer is disposed by now, so the file is closed.
             if (tally.Samples == 0 && fileCreated)
             {
-                // Nothing was recorded (the port never opened, for example): leave no header-only file behind.
                 File.Delete(settings.OutFile);
             }
-
-            return 1;
         }
     }
 
