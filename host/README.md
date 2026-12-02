@@ -27,7 +27,7 @@ Every type in Core is in the namespace `WwvbDecoder.Core`, whichever folder it l
 
 ## Host layout
 
-Every type is in the namespace `WwvbDecoder.Host.Bridge` or `WwvbDecoder.Host.Services`. The contract between the host and the page is `docs/design/webview2-messages.md`; the example files next to it are what the tests assert against.
+Every type is in the namespace `WwvbDecoder.Host.Bridge`, `WwvbDecoder.Host.Services`, or `WwvbDecoder.Host.Chrome`. The contract between the host and the page is `docs/design/webview2-messages.md`; the example files next to it are what the tests assert against.
 
 | File | Holds |
 | --- | --- |
@@ -40,7 +40,7 @@ Every type is in the namespace `WwvbDecoder.Host.Bridge` or `WwvbDecoder.Host.Se
 | `App.xaml.cs` | Composition root: `TimeProvider.System`, the pipeline, the bridge, the settings store, the controller, and the window. |
 | `Chrome/ThemeColors.cs`, `Chrome/TitleBarColors.cs`, `Chrome/TitleBar.cs` | The window around the page. `ThemeColors.For(theme)` holds the page's `--background`, `--bar`, `--foreground`, and `--signal` for each theme, and a test reads `ui/src/index.css` to hold them to it. `TitleBarColors.For(theme)` gives dark mode and the bar and title colors as `COLORREF` values. `TitleBar.Apply` sets them with `DwmSetWindowAttribute`, which needs `AllowUnsafeBlocks` for `LibraryImport`; an attribute Windows refuses is logged, never thrown, as Windows 10 refuses the two colors. |
 | `app.ico` | The app's icon, on the exe, the taskbar, and the title bar. It is `ui/public/favicon.svg` drawn by headless Chrome at 16, 20, 24, 32, 40, 48, 64, and 256 px and packed as PNG images. |
-| `MainWindow.xaml.cs` | Owns the WebView2 control, chooses the dev server or `wwwroot`, forwards `WebMessageReceived` to the controller, and posts outgoing JSON. It starts in the theme the controller remembers: the title bar, a loading view of the icon's waveform and the app's name, and WebView2's preferred color scheme, which the script in `index.html` reads before the page draws. The page is hidden until its `hello`, or until a navigation fails, and then replaces the loading view. On `setTheme` it colors all of it again before the controller remembers the theme. A start that fails ends with a message and exit code 1, never with an empty window: the WebView2 runtime is missing, `wwwroot/index.html` is missing, or the start failed some other way. For the presenter: `F11` switches full screen, taken in `OnPreviewKeyDown`, where WebView2 raises its accelerator keys, the function keys among them, before the page sees them. The change is made after the handler has returned, because the browser process waits on it. The page gets the keyboard when it has loaded, so its keys work with no click first. In Release the browser's own keys and its right-click menu are off (`AreBrowserAcceleratorKeysEnabled`, `AreDefaultContextMenusEnabled`), so `F5` cannot load the page again in front of the room. Debug keeps them, for the dev tools. |
+| `MainWindow.xaml.cs` | Owns the WebView2 control, chooses the dev server or `wwwroot`, forwards `WebMessageReceived` to the controller, and posts outgoing JSON. It starts in the theme the controller remembers: the title bar, a loading view of the icon's waveform and the app's name, and WebView2's preferred color scheme, which the script in `index.html` reads before the page draws. The page is hidden until its `hello`, a navigation that fails, or 3 s after a load that brought no `hello`, and then replaces the loading view. The window's code has no tests, and Sonar leaves `MainWindow.xaml.cs` and `App.xaml.cs` out of its coverage. On `setTheme` it colors all of it again before the controller remembers the theme. A start that fails ends with a message and exit code 1, never with an empty window: the WebView2 runtime is missing, `wwwroot/index.html` is missing, or the start failed some other way. For the presenter: `F11` switches full screen, taken in `OnPreviewKeyDown`, where WebView2 raises its accelerator keys, the function keys among them, before the page sees them. The change is made after the handler has returned, because the browser process waits on it. The page gets the keyboard when it has loaded, so its keys work with no click first. In Release the browser's own keys and its right-click menu are off (`AreBrowserAcceleratorKeysEnabled`, `AreDefaultContextMenusEnabled`), so `F5` cannot load the page again in front of the room. Debug keeps them, for the dev tools. |
 
 Threading: commands arrive on the dispatcher and are handled there; the pipeline pumps on a thread-pool thread and the bridge marshals every outgoing message back to the dispatcher. A command that fails is answered with `sourceStatus` in `state: "error"`; the host never throws into the page.
 
@@ -78,11 +78,11 @@ Manual check of the bridge: launch, and the page's log should show `sourceStatus
 
 ## Publishing
 
-`./publish.ps1` at the repo root builds the folder that goes to the presentation laptop. `-Output <dir>` names another folder than `publish/`.
+`./publish.ps1` at the repo root builds a folder that runs on another PC. `-Output <dir>` names another folder than `publish/`.
 
 ```text
 publish/
-├── WwvbDecoder.Host.exe    the app, self-contained: no .NET on the laptop
+├── WwvbDecoder.Host.exe    the app, self-contained: no .NET needed
 ├── wwwroot/                the built page; the exe does not run without it
 ├── captures/               every *.edges.txt of the repo; Replay lists this folder
 ├── tools/
@@ -90,9 +90,9 @@ publish/
 └── version.txt             the commit and the time of the publish
 ```
 
-Copy the whole folder. The laptop needs 64-bit Windows 11, which includes the WebView2 runtime, and nothing else.
+Copy the whole folder. The PC needs 64-bit Windows 11, which includes the WebView2 runtime, and nothing else.
 
-The tools are there for two jobs on the laptop. Run them from the folder that holds the app's exe:
+The tools are there for two jobs on that PC. Run them from the folder that holds the app's exe:
 
 ```powershell
 tools\WwvbDecoder.Tools.exe ports
@@ -100,10 +100,10 @@ tools\WwvbDecoder.Tools.exe record --port COM3 --label room    # writes captures
 tools\WwvbDecoder.Tools.exe tx-sync COM5                       # sets the desk-top transmitter's clock
 ```
 
-`record` writes into `captures\` under the current folder, which is the folder the app's Replay list reads, so a capture made in the room is in the list the next time the list is opened.
+`record` writes into `captures\` under the current folder, which is the folder the app's Replay list reads, so a new capture is in the list the next time the list is opened.
 
 - Both exes are single files for `win-x64`. `IncludeNativeLibrariesForSelfExtract` puts `WebView2Loader.dll` inside the app's exe, and the first start unpacks it under `%TEMP%\.net`.
 - WebView2 keeps its user data in `%LocalAppData%\WwvbDecoder\WebView2` and writes nothing beside the exe, so the app also runs from a folder that cannot be written to.
 - The folder is cleared before each publish, all but `captures/`, so a capture recorded there is kept. The script stops before it deletes anything when the folder is not empty and holds no earlier publish, and when the app or the tools are running from it.
 - A publish restores from the same `packages.lock.json` files as a build, in locked mode, so it fails when they do not fit and never rewrites them. Two things make that so. `host/src/Directory.Build.props` names `win-x64` in `RuntimeIdentifiers`, which puts that runtime's packages in each lock file; a build is still for any runtime. And the script passes `EnableSingleFileAnalyzer=false`: `PublishSingleFile` would otherwise switch on an analyzer that comes as one more package, `Microsoft.NET.ILLink.Tasks`, which a build does not restore and which has a new version with every SDK patch.
-- The `.pdb` files stay, so an error on the laptop has line numbers.
+- The `.pdb` files stay, so an error on the other PC has line numbers.

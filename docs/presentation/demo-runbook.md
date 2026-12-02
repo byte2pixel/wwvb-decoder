@@ -51,7 +51,7 @@ Open the [WWVB outage page](https://www.nist.gov/pml/time-and-frequency-division
    | 2 to 3 minutes | The second row. The clock says **Locked** |
 
 3. Not Locked after five minutes: go to [The desk-top transmitter](#the-desk-top-transmitter).
-4. Drag the window onto the projector's screen and press `F11`. `T` switches the theme. The page starts dark every time.
+4. Drag the window onto the projector's screen and press `F11`. `T` switches the theme. The app starts in the theme it was closed in.
 
 ## The demo
 

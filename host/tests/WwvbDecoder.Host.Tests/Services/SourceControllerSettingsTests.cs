@@ -479,9 +479,10 @@ public class SourceControllerSettingsTests
         // Act
         await controller.HandleAsync(new Command.SetTheme(theme));
 
-        // Assert: saved, and what the window reads
+        // Assert: saved, what the window reads, and no answer
         _settings.Saved.ShouldBe([_settings.Remembered with { Theme = theme }]);
         controller.Theme.ShouldBe(theme);
+        _poster.Posted.ShouldBeEmpty();
     }
 
     [Fact]

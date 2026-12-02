@@ -590,7 +590,7 @@ Sent each time the page switches between its dark and light themes, by the app b
 
 The page learns the remembered theme from no message. Before it loads the page, the host sets WebView2's preferred color scheme to the theme, and a script at the top of `index.html` reads `prefers-color-scheme` before anything is drawn, so the page starts in its theme. Each `setTheme` sets the color scheme again, so a reloaded page keeps the theme too. In a browser the script reads the system's color scheme.
 
-At launch, until the page says `hello`, the window shows a loading view in the remembered theme's colors: the icon's waveform in `--signal` and the app's name in `--foreground`, on `--background`, under a title bar in `--bar`. The page is hidden until that `hello`, or until a navigation fails, so that its error shows.
+At launch, until the page says `hello`, the window shows a loading view in the remembered theme's colors: the icon's waveform in `--signal` and the app's name in `--foreground`, on `--background`, under a title bar in `--bar`. The page is hidden until that `hello`. A navigation that fails shows it at once, and a load that brings no `hello` within 3 s shows it then, so that an error shows.
 
 The colors live in two places: `ui/src/index.css`, and `ThemeColors` in the host. A host test reads the stylesheet and fails when they differ. On Windows 10 the bar keeps its system color, because only Windows 11 lets a program set it; dark mode still applies.
 
