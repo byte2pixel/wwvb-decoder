@@ -7,11 +7,34 @@
   xmlns:wpf="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
   mc:Ignorable="d"
   Title="WWVB decoder"
+  Icon="app.ico"
   Height="720"
   Width="1280"
   WindowStartupLocation="CenterScreen"
 >
+  <!-- The loading view shows until the page says hello; the page is hidden until then. -->
   <Grid>
-    <wpf:WebView2 Name="Wv" />
+    <StackPanel Name="Loading" HorizontalAlignment="Center" VerticalAlignment="Center">
+      <!-- The waveform of the app's icon, ui/public/favicon.svg. -->
+      <Path
+        Name="LoadingWave"
+        Width="96"
+        Stretch="Uniform"
+        Data="M32,86 H62 V170 H92 V86 H128 V170 H198 V86 H224"
+        StrokeThickness="12"
+        StrokeLineJoin="Round"
+        StrokeStartLineCap="Round"
+        StrokeEndLineCap="Round"
+      />
+      <TextBlock
+        Name="LoadingTitle"
+        Text="WWVB decoder"
+        Margin="0,20,0,0"
+        HorizontalAlignment="Center"
+        FontSize="20"
+        FontWeight="SemiBold"
+      />
+    </StackPanel>
+    <wpf:WebView2 Name="Wv" Visibility="Hidden" />
   </Grid>
 </Window>

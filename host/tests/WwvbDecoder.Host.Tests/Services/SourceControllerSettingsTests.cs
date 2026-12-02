@@ -24,7 +24,8 @@ public class SourceControllerSettingsTests
         Speed: 60,
         Noise: 0.3,
         ReducedCarrierLevel: PinLevel.Low,
-        Running: false
+        Running: false,
+        Theme: Theme.Light
     );
 
     private SourceController CreateController() => new(_pipeline, _environment, _poster, _settings);
@@ -463,8 +464,42 @@ public class SourceControllerSettingsTests
         _settings.Saved[^1].ShouldBe(before with { ReducedCarrierLevel = PinLevel.Low });
     }
 
+    [Theory]
+    [InlineData(Theme.Light)]
+    [InlineData(Theme.Dark)]
+    public async Task SetTheme_RemembersTheTheme(Theme theme)
+    {
+        // Arrange: the other theme is remembered
+        _settings.Remembered = Earlier with
+        {
+            Theme = theme == Theme.Dark ? Theme.Light : Theme.Dark,
+        };
+        await using SourceController controller = CreateController();
+
+        // Act
+        await controller.HandleAsync(new Command.SetTheme(theme));
+
+        // Assert: saved, what the window reads, and no answer
+        _settings.Saved.ShouldBe([_settings.Remembered with { Theme = theme }]);
+        controller.Theme.ShouldBe(theme);
+        _poster.Posted.ShouldBeEmpty();
+    }
+
     [Fact]
-    public async Task Stop_RemembersThatNothingRunsAndKeepsTheSixValues()
+    public async Task Theme_BeforeAnyCommand_IsTheRememberedOne()
+    {
+        // Arrange
+        _settings.Remembered = Earlier;
+
+        // Act
+        await using SourceController controller = CreateController();
+
+        // Assert
+        controller.Theme.ShouldBe(Theme.Light);
+    }
+
+    [Fact]
+    public async Task Stop_RemembersThatNothingRunsAndKeepsTheOtherValues()
     {
         // Arrange
         _settings.Remembered = Earlier;
@@ -513,10 +548,11 @@ public class SourceControllerSettingsTests
         await controller.HandleAsync(new Command.SetReplaySpeed(Speed: 60));
         await controller.HandleAsync(new Command.SelectSynthetic(Noise: 0.1));
         await controller.HandleAsync(new Command.SetNoise(Noise: 0.2));
+        await controller.HandleAsync(new Command.SetTheme(Theme.Light));
         await controller.HandleAsync(new Command.Stop());
 
         // Assert: every value of the session is in the last save
-        _settings.Saved.Count.ShouldBe(7);
+        _settings.Saved.Count.ShouldBe(8);
         _settings
             .Saved[^1]
             .ShouldBe(
@@ -527,7 +563,8 @@ public class SourceControllerSettingsTests
                     Speed: 60,
                     Noise: 0.2,
                     ReducedCarrierLevel: PinLevel.Low,
-                    Running: false
+                    Running: false,
+                    Theme: Theme.Light
                 )
             );
     }

@@ -5,6 +5,13 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>WWVB decoder</title>
+    <script>
+      // Starts the page in its theme before anything is drawn. The host sets WebView2's color
+      // scheme to the theme it remembers before it loads the page; a browser gives the system's.
+      if (matchMedia("(prefers-color-scheme: light)").matches) {
+        document.documentElement.classList.remove("dark");
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -13,6 +13,8 @@ namespace WwvbDecoder.Host.Services;
 /// <param name="Noise">The noise.</param>
 /// <param name="ReducedCarrierLevel">The reduced carrier level.</param>
 /// <param name="Running">Whether the host is running.</param>
+/// <param name="Theme">The page's theme. Optional in the file, which was written without it
+/// before the theme was remembered, and dark when it is missing.</param>
 public sealed record HostSettings(
     SourceKind Source,
     string? Port,
@@ -20,7 +22,8 @@ public sealed record HostSettings(
     double Speed,
     double Noise,
     PinLevel ReducedCarrierLevel,
-    bool Running
+    bool Running,
+    Theme Theme = Theme.Dark
 )
 {
     /// <summary>

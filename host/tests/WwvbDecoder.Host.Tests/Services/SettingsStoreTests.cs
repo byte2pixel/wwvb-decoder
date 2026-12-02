@@ -19,7 +19,8 @@ public sealed class SettingsStoreTests : IDisposable
           "speed": 10,
           "noise": 0.1,
           "reducedCarrierLevel": "high",
-          "running": true
+          "running": true,
+          "theme": "light"
         }
         """;
 
@@ -30,7 +31,8 @@ public sealed class SettingsStoreTests : IDisposable
         Speed: 10,
         Noise: 0.1,
         ReducedCarrierLevel: PinLevel.High,
-        Running: true
+        Running: true,
+        Theme: Theme.Light
     );
 
     private readonly string _directory = Path.Combine(
@@ -59,9 +61,18 @@ public sealed class SettingsStoreTests : IDisposable
     [Fact]
     public void Default_IsWhatTheDocumentSays()
     {
-        // Assert: synthetic, null, null, 1, 0, high, and false
+        // Assert: synthetic, null, null, 1, 0, high, false, and dark
         HostSettings.Default.ShouldBe(
-            new HostSettings(SourceKind.Synthetic, null, null, 1, 0, PinLevel.High, false)
+            new HostSettings(
+                SourceKind.Synthetic,
+                null,
+                null,
+                1,
+                0,
+                PinLevel.High,
+                false,
+                Theme.Dark
+            )
         );
     }
 
@@ -116,6 +127,7 @@ public sealed class SettingsStoreTests : IDisposable
     [InlineData("\"noise\": 0.1", "\"noise\": 1")]
     [InlineData("\"reducedCarrierLevel\": \"high\"", "\"reducedCarrierLevel\": \"low\"")]
     [InlineData("\"running\": true", "\"running\": false")]
+    [InlineData("\"theme\": \"light\"", "\"theme\": \"dark\"")]
     public void Load_EveryValidValue_IsKept(string property, string replacement)
     {
         // Arrange
@@ -141,10 +153,7 @@ public sealed class SettingsStoreTests : IDisposable
     public void Load_UnknownProperty_IsIgnored()
     {
         // Arrange: a property a later version might add
-        string json = Example.Replace(
-            "\"running\": true",
-            "\"running\": true, \"theme\": \"dark\""
-        );
+        string json = Example.Replace("\"running\": true", "\"running\": true, \"volume\": 3");
 
         // Act
         HostSettings settings = StoreOn(json).Load();
@@ -172,6 +181,9 @@ public sealed class SettingsStoreTests : IDisposable
     [InlineData("\"reducedCarrierLevel\": \"high\"", "\"reducedCarrierLevel\": 0")]
     [InlineData("\"running\": true", "\"running\": \"yes\"")]
     [InlineData("\"running\": true", "\"running\": null")]
+    [InlineData("\"theme\": \"light\"", "\"theme\": \"sepia\"")]
+    [InlineData("\"theme\": \"light\"", "\"theme\": 1")]
+    [InlineData("\"theme\": \"light\"", "\"theme\": null")]
     public void Load_OneValueNotValid_GivesAllTheDefaults(string property, string replacement)
     {
         // Arrange
@@ -183,6 +195,20 @@ public sealed class SettingsStoreTests : IDisposable
 
         // Assert
         settings.ShouldBe(HostSettings.Default);
+    }
+
+    [Fact]
+    public void Load_ThemeMissing_IsDarkAndKeepsTheRest()
+    {
+        // Arrange: a file written before the theme was remembered
+        JsonObject json = JsonNode.Parse(Example)!.AsObject();
+        json.Remove("theme").ShouldBeTrue();
+
+        // Act
+        HostSettings settings = StoreOn(json.ToJsonString()).Load();
+
+        // Assert
+        settings.ShouldBe(ExampleSettings with { Theme = Theme.Dark });
     }
 
     [Theory]
@@ -297,6 +323,7 @@ public sealed class SettingsStoreTests : IDisposable
         written["capture"].ShouldBeNull();
         written["reducedCarrierLevel"]!.GetValue<string>().ShouldBe("low");
         written["running"]!.GetValue<bool>().ShouldBeFalse();
+        written["theme"]!.GetValue<string>().ShouldBe("dark");
     }
 
     [Fact]

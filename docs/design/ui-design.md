@@ -86,7 +86,7 @@ shadcn/ui components expect a fixed set of CSS variables, so the tokens are decl
 | `text-2` | `--foreground-soft`, so the utility reads `text-foreground-soft` |
 | `bar`, `zero`, `marker`, `good`, `warn` | `--bar`, `--zero` and `--zero-surface`, `--marker` and `--marker-surface`, `--good`, `--warn` |
 
-- Light values go in `:root` and dark values under `.dark`, as shadcn generates them, so its components work unchanged. `<html>` carries `class="dark"` by default and the theme button toggles it.
+- Light values go in `:root` and dark values under `.dark`, as shadcn generates them, so its components work unchanged. `<html>` carries `class="dark"` by default and the theme button toggles it. Each switch sends `setTheme`, and the host colors the window's title bar to match the app bar: the same `--bar` behind the title, in dark mode or light. The host remembers the theme and sets WebView2's color scheme to it before it loads the page; a script at the top of `index.html` reads the color scheme, so the page starts in its theme with nothing drawn first. Until the page says `hello`, which it does once React has mounted, the window shows a loading view in the same colors.
 - Each variable is mapped into Tailwind in the `@theme inline` block (`--color-signal: var(--signal)`), which gives utilities such as `bg-signal` and `text-good`.
 - Canvas views read the plain variables from the root element with `getComputedStyle`, and read them again when the theme changes. They do not read the `--color-*` names, because Tailwind only emits the ones a utility uses.
 - `--radius` is `0.625rem`, shadcn's default, which gives the 10 px panel radius.
