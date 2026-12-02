@@ -65,7 +65,7 @@ dotnet test
 
 Tests run with coverage. Host tests emit one Cobertura file per project into `host/TestResults/`, and ReportGenerator (pinned in `dotnet-tools.json`) merges them into `coverage/host/` and fails below the line and branch thresholds set in `verify.ps1` and `ci.yml`. UI tests emit `ui/coverage/` and fail below the thresholds in `ui/vite.config.ts`. Both thresholds are ratchets: set a few points under current coverage, raised as tests land, never lowered. CI writes the test results and the host coverage to the run's summary, marks a failed UI test with an annotation, and uploads the coverage reports as artifacts. Of the firmware, the two libraries (`wwvb-frame` and `wwvb-transmitter-core`) have tests, which run on the PC; there is no coverage for them.
 
-Sonar rules run in every C# build through the `SonarAnalyzer.CSharp` package, so a finding fails locally and in CI. The `sonarcloud` CI job also uploads the analysis, both coverage reports, and the host test results to [SonarQube Cloud](https://sonarcloud.io/project/overview?id=byte2pixel_wwvb-decoder), which comments on pull requests; it is not a required check and skips pull requests from forks.
+Sonar rules run in every C# build through the `SonarAnalyzer.CSharp` package, so a finding fails locally and in CI. The `sonarcloud` CI job also uploads the analysis, both coverage reports, and the host test results to [SonarQube Cloud](https://sonarcloud.io/project/overview?id=byte2pixel_wwvb-decoder), which comments on pull requests; it is not a required check and skips pull requests from forks and from Dependabot, whose runs get no Actions secrets.
 
 | Language | Formatter | On commit | In CI |
 | --- | --- | --- | --- |
