@@ -5,7 +5,7 @@ Rust + [Embassy](https://embassy.dev) firmware for the Raspberry Pi Pico 2 (RP23
 | Firmware | What it does |
 | --- | --- |
 | Edge logger | Timestamps every edge on the receiver's data pin with a microsecond counter and writes one text line per edge over USB serial. It makes no decisions about what the edges mean; the host does all decoding (ADR-0001) |
-| Transmitter | Sends a 60 kHz carrier, keyed with WWVB frames, into a coil beside the receiver's antenna, for a room where the station cannot be received. The PC gives it the time and a few commands over USB serial |
+| Transmitter | Sends a 60 kHz carrier, keyed with WWVB frames, into a coil beside the receiver's antenna, for a place where the station cannot be received. The PC gives it the time and a few commands over USB serial |
 
 Both contracts are in [`docs/design/serial-protocol.md`](../docs/design/serial-protocol.md): the edge logger's lines, and in its last section the transmitter's commands.
 
@@ -35,7 +35,7 @@ cargo test -p wwvb-frame -p wwvb-transmitter-core --target x86_64-pc-windows-msv
 ## Build and flash
 
 1. Install Rust with rustup. The first build installs the `thumbv8m.main-none-eabihf` target from `rust-toolchain.toml`.
-2. Install `picotool` and put it on your PATH.
+2. Install [`picotool`](https://github.com/raspberrypi/pico-sdk-tools/releases) 2.0 or later and put it on your PATH.
 3. Hold **BOOTSEL** while plugging in the Pico 2, then run the line for the firmware that this Pico gets:
 
 ```powershell
@@ -71,7 +71,7 @@ L 12200412
 | `L <micros>` | Pin went low: the pulse ended |
 | `# dropped <n>` | At least `n` edges were lost: the queue (256 edges) was full, or edges came microseconds apart. At most once every 10 s, only when `n` > 0 |
 
-With the receiver locked you get about **two lines per second**: an `H` at the top of each second, then an `L` 0.2 s (a 0 bit), 0.5 s (a 1 bit), or 0.8 s (a marker) later. Bursts of many lines per second mean noise near the antenna (chargers, LED drivers, the laptop itself).
+With the receiver locked you get about **two lines per second**: an `H` at the top of each second, then an `L` 0.2 s (a 0 bit), 0.5 s (a 1 bit), or 0.8 s (a marker) later. Bursts of many lines per second mean noise near the antenna (chargers, LED drivers, the PC itself).
 
 Edges that happen while no terminal has the port open are discarded. The timestamps keep counting from power-up across sessions; only unplugging or resetting the Pico restarts them from zero.
 

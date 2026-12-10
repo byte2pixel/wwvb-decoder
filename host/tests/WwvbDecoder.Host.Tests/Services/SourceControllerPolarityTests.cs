@@ -71,7 +71,7 @@ public class SourceControllerPolarityTests
     private static IEnumerable<EdgeEvent> Markers(ulong startSecond, int count) =>
         Pulses(startSecond, Enumerable.Repeat(800_000UL, count));
 
-    /// <summary>The pulses of whole frames, minute after minute, from the plan's test vector on.</summary>
+    /// <summary>The pulses of whole frames, minute after minute, from the test vector on.</summary>
     private static IEnumerable<EdgeEvent> Frames(ulong startSecond, int count) =>
         Pulses(
             startSecond,

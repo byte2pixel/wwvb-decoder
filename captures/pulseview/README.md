@@ -9,7 +9,7 @@ Logic-analyzer recordings from bring-up: the receiver's T pin, taken before the 
 
 The receiver was not soldered to its header for this capture and had to be held in place, so the first 13 s and the last 2 s are dropouts.
 
-An earlier capture the same night, with the scaffold blinky running, showed a clean 500 ms HIGH followed by 500 ms of chatter at exactly 1.000 s period: the LED toggle modulating the receiver through the Pico's supply. That is why the Step 9 firmware forces the regulator into PWM mode (GP23 high) and keeps the LED at a constant load.
+An earlier capture the same night, with a blinky firmware running, showed a clean 500 ms HIGH followed by 500 ms of chatter at exactly 1.000 s period: the LED toggle modulating the receiver through the Pico's supply. That is why the firmware forces the regulator into PWM mode (GP23 high) and keeps the LED at a constant load.
 
 ## The transmitter's carrier
 

@@ -4,7 +4,6 @@ import {
   hostMessageSchema,
   type ClockState,
   type ClockStatus,
-  type DstStatus,
 } from "@/protocol/messages";
 import {
   CLOCK_MOVES,
@@ -203,27 +202,34 @@ describe("offsetRow", () => {
 describe("localTimeRow", () => {
   const at = Date.parse("2026-12-10T19:30:07.500Z");
 
-  it.each<[DstStatus, string]>([
-    ["standard", "13:30:07 CST"],
-    ["dst", "14:30:07 CDT"],
-    ["beginsToday", "13:30:07 CST, approximate"],
-    ["endsToday", "14:30:07 CDT, approximate"],
-  ])("reads 19:30:07 UTC with DST %s as %s", (dst, value) => {
-    expect(localTimeRow(at, dst)).toEqual({
-      label: "Local time, US Central",
-      value,
-    });
+  it.each([
+    ["America/Chicago", "13:30:07 CST"],
+    ["America/New_York", "14:30:07 EST"],
+    ["Asia/Kolkata", "01:00:07 GMT+5:30"],
+    ["UTC", "19:30:07 UTC"],
+  ])("reads 19:30:07 UTC in %s as %s", (timeZone, value) => {
+    expect(localTimeRow(at, timeZone)).toEqual({ label: "Local time", value });
   });
 
-  it("goes back over midnight", () => {
-    expect(
-      localTimeRow(Date.parse("2026-12-10T03:15:00Z"), "standard").value,
-    ).toBe("21:15:00 CST");
+  it("follows the zone's daylight saving time", () => {
+    const july = Date.parse("2026-07-10T19:30:07Z");
+    expect(localTimeRow(july, "America/Chicago").value).toBe("14:30:07 CDT");
   });
 
-  it("shows a dash without a time or without a decoded frame", () => {
-    expect(localTimeRow(null, "standard").value).toBe("—");
-    expect(localTimeRow(at, undefined).value).toBe("—");
+  it("reads midnight as 00, not 24", () => {
+    const midnight = Date.parse("2026-12-10T06:00:00Z");
+    expect(localTimeRow(midnight, "America/Chicago").value).toBe(
+      "00:00:00 CST",
+    );
+  });
+
+  it("is in the PC's own time zone when none is given", () => {
+    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+    expect(localTimeRow(at)).toEqual(localTimeRow(at, timeZone));
+  });
+
+  it("shows a dash without a time", () => {
+    expect(localTimeRow(null).value).toBe("—");
   });
 });
 

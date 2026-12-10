@@ -1,12 +1,12 @@
 # ADR-0002: Rust with Embassy for firmware, C with the Pico SDK as fallback
 
-**Date**: 2026-10-31 (recorded from `notes/plan.md`; decision made 2026-10-29 when the repo was scaffolded)
+**Date**: 2026-10-31
 **Status**: accepted
 **Deciders**: Mel Dommer
 
 ## Context
 
-The firmware has one job: wait for an edge on a GPIO, read a microsecond timer, and write a line over USB serial (ADR-0001). The target is a Raspberry Pi Pico 2 (RP2350). There is no debug probe, so flashing is over USB with picotool and debugging is by serial output. The firmware window in the schedule is Nov 3 to Nov 13, and the Rust toolchain has already been verified: the blinky firmware builds to a UF2.
+The firmware has one job: wait for an edge on a GPIO, read a microsecond timer, and write a line over USB serial (ADR-0001). The target is a Raspberry Pi Pico 2 (RP2350). There is no debug probe, so flashing is over USB with picotool and debugging is by serial output. The Rust toolchain has already been verified: a blinky firmware builds to a UF2.
 
 ## Decision
 
@@ -33,7 +33,7 @@ We write the firmware in Rust using Embassy, with `embassy-rp` 0.10 (`rp235xa` f
 
 ### Positive
 - Waiting for an edge is a single `await`; the borrow checker handles the shared-buffer problem.
-- A single small binary that is unlikely to need changes after the first week.
+- A single small binary that is unlikely to need many changes.
 - The same language can host the desk-top transmitter encoder later.
 
 ### Negative
@@ -41,4 +41,4 @@ We write the firmware in Rust using Embassy, with `embassy-rp` 0.10 (`rp235xa` f
 - No SWD debugging; mistakes are found through serial output and re-flashing over BOOTSEL.
 
 ### Risks
-- An `embassy-usb` or RP2350 quirk eats the schedule. Mitigation: the firmware is time-boxed to its Nov 3 to Nov 13 window, and the C fallback is a known quantity.
+- An `embassy-usb` or RP2350 quirk blocks progress. Mitigation: the C fallback is a known quantity.

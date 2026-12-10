@@ -70,7 +70,7 @@ export function verdict({ accepted, failures }: FrameRow): string {
 
 /**
  * The checks panel's header line: which frame the checks are for, and why that one.
- * `shown` is the frame listed, and `selected` the number the presenter picked.
+ * `shown` is the frame listed, and `selected` the number the user picked.
  */
 export function checksLine(
   shown: FrameRow | null,

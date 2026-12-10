@@ -5,7 +5,7 @@ namespace WwvbDecoder.Host.Tests.Bridge;
 
 public class MessageSerializationTests
 {
-    /// <summary>The plan's test vector, 2026-12-10T19:<paramref name="minute"/>Z, on the synthetic timeline.</summary>
+    /// <summary>The test vector, 2026-12-10T19:<paramref name="minute"/>Z, on the synthetic timeline.</summary>
     private static Frame TestVectorFrame(int minute, ulong startMicros) =>
         WwvbFrameEncoder.Encode(
             new DateTimeOffset(2026, 12, 10, 19, minute, 0, TimeSpan.Zero),

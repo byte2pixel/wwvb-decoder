@@ -41,6 +41,21 @@ public sealed class CaptureCatalogTests : IDisposable
     }
 
     [Fact]
+    public async Task List_CaptureBeingRecorded_SkipsItAndListsTheRest()
+    {
+        // Arrange: the recorder keeps its file open, and shares it with nobody
+        string path = PathTo("finished.edges.txt");
+        await Write(path, _goodLines);
+        await using TextWriter recording = CaptureFile.Create(PathTo("recording.edges.txt"));
+
+        // Act
+        var list = CaptureCatalog.List(_dir);
+
+        // Assert
+        list.ShouldHaveSingleItem().Path.ShouldBe(path);
+    }
+
+    [Fact]
     public async Task List_OneCapture_PathRecordedAndDuration()
     {
         // Arrange

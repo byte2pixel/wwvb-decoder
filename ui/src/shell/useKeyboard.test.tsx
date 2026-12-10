@@ -67,7 +67,7 @@ describe("useKeyboard", () => {
     expect(ui().focus).toBeNull();
   });
 
-  it("walks the stages with the arrow keys and a presenter remote's page keys", async () => {
+  it("walks the stages with the arrow keys and a slide remote's page keys", async () => {
     const user = userEvent.setup();
     render(<Page />);
 

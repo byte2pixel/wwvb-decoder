@@ -25,9 +25,9 @@ public static class CaptureCatalog
         List<CaptureEntry> entries = [];
         foreach (string path in Directory.EnumerateFiles(directory, "*.edges.txt"))
         {
-            var lines = CaptureFile.Open(path);
             try
             {
+                var lines = CaptureFile.Open(path);
                 var info = CaptureInfo.Parse(lines);
 
                 TimeSpan? firstEdgeDuration = null;
@@ -46,9 +46,11 @@ public static class CaptureCatalog
                 TimeSpan duration = (lastEdgeDuration - firstEdgeDuration) ?? TimeSpan.Zero;
                 entries.Add(new CaptureEntry(path, info.Recorded, duration));
             }
-            catch (FormatException)
+            catch (Exception e)
+                when (e is FormatException or IOException or UnauthorizedAccessException)
             {
-                // Ignore files that don't parse correctly.
+                // Ignore files that don't parse correctly, and files that can't be read, such as
+                // one that is being recorded.
             }
         }
 

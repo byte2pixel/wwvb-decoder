@@ -4,8 +4,8 @@ The host (C#, WPF) and the page (React in WebView2) talk over WebView2 web messa
 
 | Side | Implemented in | Role |
 | --- | --- | --- |
-| Host bridge | `WwvbDecoder.Host`, `Bridge/` (construction plan Step 8): `MessageJson.cs` and `Messages.cs` serialize envelopes, `CommandJson.cs` and `Commands.cs` parse commands, `WebMessageBridge.cs` posts to WebView2 and `Services/SourceController.cs` handles the parsed commands | Serializes stage events, parses commands |
-| Page bridge | `ui/src/protocol/messages.ts` and `bridge.ts` (Step 8) | Validates envelopes with zod, sends commands |
+| Host bridge | `WwvbDecoder.Host`, `Bridge/`: `MessageJson.cs` and `Messages.cs` serialize envelopes, `CommandJson.cs` and `Commands.cs` parse commands, `WebMessageBridge.cs` posts to WebView2 and `Services/SourceController.cs` handles the parsed commands | Serializes stage events, parses commands |
+| Page bridge | `ui/src/protocol/messages.ts` and `bridge.ts` | Validates envelopes with zod, sends commands |
 | Examples | [`message-examples/`](message-examples/) | One JSON file per message type and per command. Both test suites assert against them |
 
 The C# types behind the payloads are in [`pipeline-contracts.md`](pipeline-contracts.md). When that document and this one disagree, this one is wrong: payloads are derived from the records mechanically, by the rules below.
@@ -185,7 +185,7 @@ interface DecodedFrame {
 }
 ```
 
-The example is the frame transmitted during 2026-12-10T19:30Z, the plan's test vector, on the synthetic source's timeline (frame start at 1 s of stream time).
+The example is the frame transmitted during 2026-12-10T19:30Z, the test vector, on the synthetic source's timeline (frame start at 1 s of stream time).
 
 ```json
 {
@@ -320,7 +320,7 @@ interface SourceStatus {
 | `state` | `running` while the pipeline is pumping; `stopped` after `stop` or when a replay without looping reaches its end; `error` when the source could not start or the run faulted |
 | `detail` | Display text. For a serial source the banner line once seen; for an error the exception message; on a source reset `reset: <reason>` with the reason from the contracts document (`open`, `start`, `session`, `loop`, `timestamp went backwards`); otherwise empty or a short description |
 | `speed` | How fast the source's time runs against real time. While a replay is the source it is the replay's speed, 0 for as fast as possible. In every other status it is 1. The page runs its source clock at this speed |
-| `warning` | Display text for something the presenter should know and may have to act on, or empty. The page shows it as a banner |
+| `warning` | Display text for something the user should know and may have to act on, or empty. The page shows it as a banner |
 
 The page has no other way to learn the speed, and a reloaded page gets it back with the reply to `hello`. A page that receives a status without `speed` takes it as 1.
 
@@ -451,7 +451,7 @@ interface Selection {
 
 Two rules keep it small:
 
-- The host sends it in reply to `hello` and at no other time. Every later change comes from the page, in a command, so the page already has it, and an echo arriving late would move a slider back under the presenter's hand.
+- The host sends it in reply to `hello` and at no other time. Every later change comes from the page, in a command, so the page already has it, and an echo arriving late would move a slider back under the user's hand.
 - At launch the host may start something other than what it remembers, a capture where the logger is unplugged. `source` and `capture` then describe what it is about to start, because that is what the app bar should show.
 
 ```json
@@ -600,7 +600,7 @@ The colors live in two places: `ui/src/index.css`, and `ThemeColors` in the host
 
 ## What the host remembers
 
-The host keeps the page's choices in a file, so that the app starts the way it was left. On the day of a talk that means: start the app, and the receiver is being decoded again without a click.
+The host keeps the page's choices in a file, so that the app starts the way it was left. If the receiver was being decoded when the app closed, it is decoded again at the next start without a click.
 
 ### The file
 
@@ -619,7 +619,7 @@ The host keeps the page's choices in a file, so that the app starts the way it w
 }
 ```
 
-`running` and `theme` aside, these are the fields of [`selection`](#selection), with one difference: `capture` is the file's name and not its path. The folder that holds the app can be copied to another place, or to the laptop, and the name still finds the capture in the captures directory beside it. `running` says whether a source was running when the file was last written.
+`running` and `theme` aside, these are the fields of [`selection`](#selection), with one difference: `capture` is the file's name and not its path. The folder that holds the app can be copied to another place, or to another PC, and the name still finds the capture in the captures directory beside it. `running` says whether a source was running when the file was last written.
 
 The file follows the serialization rules at the top of this document. Without a file the values are `synthetic`, `null`, `null`, 1, 0, `high`, `false`, and `dark`.
 

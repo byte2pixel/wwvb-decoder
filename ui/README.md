@@ -4,7 +4,7 @@ React + TypeScript, built with Vite. The host loads it inside WebView2. Opened i
 
 The layout and visual language are specified in [`docs/design/ui-design.md`](../docs/design/ui-design.md), and the libraries are decided in [ADR-0007](../docs/design/adr/0007-tailwind-shadcn-hand-drawn-views.md).
 
-The overview shows the whole pipeline at once: the signal as four lanes on one time axis, scrolling on the source clock, the pulse-width histogram, the frame in progress, the decoded frames, and the clock. A key from `1` to `7`, or a click on the rail, opens that stage's focus view, which shows the stage at work on its latest input: what went in, the rule, and what came out (construction plan Step 16).
+The overview shows the whole pipeline at once: the signal as four lanes on one time axis, scrolling on the source clock, the pulse-width histogram, the frame in progress, the decoded frames, and the clock. A key from `1` to `7`, or a click on the rail, opens that stage's focus view, which shows the stage at work on its latest input: what went in, the rule, and what came out.
 
 ```powershell
 npm install
@@ -91,7 +91,7 @@ Four more values are the page's own and are kept the same way. They sit beside `
 | --- | --- | --- |
 | `reducedLevel` | The pin level that means reduced carrier, `"high"` to begin with. The signal view reads it | `setReducedLevel`, from the signal settings, and the host's `selection` |
 | `picks` | What the app bar has picked for the next Start: `source`, `port`, `capture`, `speed`, and `noise`. The type is the `selection` payload without its level. A `port` or `capture` of `null` means none was picked, and the first port and the newest capture then count as picked | `setPicks(change)`, which changes the picks it is given and keeps the rest, and the host's `selection` |
-| `closedWarning` | The text of the warning the presenter closed, or `null` | `closeWarning(text)`, and a `sourceStatus` without a warning, which sets it back to `null` |
+| `closedWarning` | The text of the warning the user closed, or `null` | `closeWarning(text)`, and a `sourceStatus` without a warning, which sets it back to `null` |
 | `selectedFrame` | The frame picked in the stage 6 table, by its number since the source reset, or `null` to follow the newest frame | `selectFrame(number)`, and a source reset, which sets it back to `null` |
 
 So two host messages do reach the page's own state, and `dispatch` applies them in the same `set` as the reducer's result, so subscribers hear of a message once:

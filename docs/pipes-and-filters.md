@@ -278,6 +278,6 @@ understand, and makes it easier to choose the right one for the next problem.
   Architecture, Volume 1: A System of Patterns.* Wiley, 1996. Chapter 2, "Pipes and Filters."
 - Hohpe, G., and Woolf, B. *Enterprise Integration Patterns.* Addison-Wesley, 2003. "Pipes and Filters"
   and "Wire Tap."
-- In this repository: [`IStage.cs`](../../host/src/WwvbDecoder.Core/Ports/IStage.cs),
-  [`DecoderPipeline.cs`](../../host/src/WwvbDecoder.Core/Pipeline/DecoderPipeline.cs), and the stages in
-  [`Stages/`](../../host/src/WwvbDecoder.Core/Stages/).
+- In this repository: [`IStage.cs`](../host/src/WwvbDecoder.Core/Ports/IStage.cs),
+  [`DecoderPipeline.cs`](../host/src/WwvbDecoder.Core/Pipeline/DecoderPipeline.cs), and the stages in
+  [`Stages/`](../host/src/WwvbDecoder.Core/Stages/).

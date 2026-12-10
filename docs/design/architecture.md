@@ -4,7 +4,7 @@ Four views of the decoder, from the antenna to the screen. The decisions behind 
 
 ## Components
 
-WWVB's 60 kHz carrier, or the desk-top transmitter from construction plan Step 14, reaches a receiver module whose data pin follows the carrier envelope. A Pico 2 timestamps every edge on that pin and writes one text line per edge over USB serial (ADR-0001, ADR-0002). On the laptop, one WPF process holds everything else (ADR-0003): the Adapters library owns the serial port and the capture files, the Core library runs the seven-stage pipeline, and the Host's bridge turns stage events into web messages for the React page in WebView2.
+WWVB's 60 kHz carrier, or the desk-top transmitter, reaches a receiver module whose data pin follows the carrier envelope. A Pico 2 timestamps every edge on that pin and writes one text line per edge over USB serial (ADR-0001, ADR-0002). On the PC, one WPF process holds everything else (ADR-0003): the Adapters library owns the serial port and the capture files, the Core library runs the seven-stage pipeline, and the Host's bridge turns stage events into web messages for the React page in WebView2.
 
 ```mermaid
 flowchart LR
@@ -15,10 +15,10 @@ flowchart LR
     RX[Receiver module<br/>60 kHz, envelope on data pin]
     PICO[Pico 2 edge logger<br/>Rust + Embassy]
   end
-  subgraph Laptop[WPF host process]
+  subgraph PC[WPF host process]
     AD[WwvbDecoder.Adapters<br/>SerialEdgeSource, CaptureWriter, CaptureFile]
     CORE[WwvbDecoder.Core<br/>DecoderPipeline, seven stages]
-    BR[WwvbDecoder.Host<br/>WebMessageBridge, CommandHandler]
+    BR[WwvbDecoder.Host<br/>WebMessageBridge, SourceController]
     PAGE[React page in WebView2]
   end
   TX -- 60 kHz carrier --> RX
@@ -55,7 +55,7 @@ flowchart LR
 
 ## Hexagonal view
 
-Core is pure computation: domain records, the six host stages, the pipeline, the line codec, and the two sources that need no I/O, synthetic and replay over in-memory lines. It reaches the outside world only through two ports, `IEdgeSource` for edges and .NET's `TimeProvider` for PC time (ADR-0004). Everything that touches a device, a file, a window, or a console is an adapter around it, so the whole pipeline is tested with a fake clock and scripted edges, and the demo can switch between live RF, a recording, and a generator without Core noticing.
+Core is pure computation: domain records, the six host stages, the pipeline, the line codec, and the two sources that need no I/O, synthetic and replay over in-memory lines. It reaches the outside world only through two ports, `IEdgeSource` for edges and .NET's `TimeProvider` for PC time (ADR-0004). Everything that touches a device, a file, a window, or a console is an adapter around it, so the whole pipeline is tested with a fake clock and scripted edges, and the app can switch between live RF, a recording, and a generator without Core noticing.
 
 ```mermaid
 flowchart TB

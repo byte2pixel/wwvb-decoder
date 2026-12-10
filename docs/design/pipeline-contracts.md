@@ -1,17 +1,17 @@
 # Pipeline contracts
 
-The C# types the host decoder is built from: the edge source, the six host stages, the pipeline that wires them, and the supporting layout, encoder, codec, and sources. Steps 4 to 7, 10, and 11 of the construction plan implement these contracts verbatim: names, shapes, options, defaults, and behavior. A change to anything here is a change to this document first.
+The C# types the host decoder is built from: the edge source, the six host stages, the pipeline that wires them, and the supporting layout, encoder, codec, and sources. The code implements these contracts verbatim: names, shapes, options, defaults, and behavior. A change to anything here is a change to this document first.
 
-| Part | Project | Construction plan step |
-| --- | --- | --- |
-| Edges, events, ports, frame layout, frame encoder, line codec, synthetic source | `WwvbDecoder.Core` | Step 4 |
-| Stage 2 `PulseMeasurement`, stage 3 `SymbolClassifier` | `WwvbDecoder.Core` | Step 5 |
-| Stage 4 `FrameSync`, stage 5 `FieldDecoder` | `WwvbDecoder.Core` | Step 6 |
-| Stage 6 `FrameValidator`, stage 7 `WwvbClock`, `DecoderPipeline` | `WwvbDecoder.Core` | Step 7 |
-| `SerialEdgeSource`, `SerialPorts`, `CaptureFile`, `CaptureWriter` | `WwvbDecoder.Adapters` | Step 10 |
-| `ReplayEdgeSource`, `CaptureInfo` (Core); `CaptureCatalog` (Adapters) | both | Step 11 |
+| Part | Project |
+| --- | --- |
+| Edges, events, ports, frame layout, frame encoder, line codec, synthetic source | `WwvbDecoder.Core` |
+| Stage 2 `PulseMeasurement`, stage 3 `SymbolClassifier` | `WwvbDecoder.Core` |
+| Stage 4 `FrameSync`, stage 5 `FieldDecoder` | `WwvbDecoder.Core` |
+| Stage 6 `FrameValidator`, stage 7 `WwvbClock`, `DecoderPipeline` | `WwvbDecoder.Core` |
+| `SerialEdgeSource`, `SerialPorts`, `CaptureFile`, `CaptureWriter` | `WwvbDecoder.Adapters` |
+| `ReplayEdgeSource`, `CaptureInfo` (Core); `CaptureCatalog` (Adapters) | both |
 
-Stage 1, edge capture, is the firmware ([`serial-protocol.md`](serial-protocol.md)). The decisions behind the stage split are ADR-0004 (sources), ADR-0005 (seven stages), and ADR-0006 (validation without a checksum). The WebView2 messages that carry these types to the page are Step 3's document, not this one.
+Stage 1, edge capture, is the firmware ([`serial-protocol.md`](serial-protocol.md)). The decisions behind the stage split are ADR-0004 (sources), ADR-0005 (seven stages), and ADR-0006 (validation without a checksum). The WebView2 messages that carry these types to the page are in [`webview2-messages.md`](webview2-messages.md).
 
 ## The WWVB time code
 
@@ -51,7 +51,7 @@ On the day DST starts, second 57 changes to 1 at 00:00 UTC and second 58 follows
 
 ## Conventions
 
-- **Namespace.** Every Core type is in namespace `WwvbDecoder.Core`, whatever folder it lives in (`Domain/`, `Ports/`, `Stages/`, `Sources/`, `Protocol/`, `Pipeline/`; see Step 4). Every Adapters type is in `WwvbDecoder.Adapters`.
+- **Namespace.** Every Core type is in namespace `WwvbDecoder.Core`, whatever folder it lives in (`Domain/`, `Ports/`, `Stages/`, `Sources/`, `Protocol/`, `Pipeline/`). Every Adapters type is in `WwvbDecoder.Adapters`.
 - **Time.** Stage logic uses the Pico's edge timestamps: microseconds since the Pico booted, as `ulong`. Durations are `ulong` microseconds. PC time enters only through an injected `TimeProvider`, in `WwvbClock`, the paced sources, and `CaptureWriter`.
 - **Stages.** A stage is synchronous, single-threaded, and owns its state. `Push` does all its work before it returns and returns a materialized collection (an array or a `List<T>`), never a lazy iterator, so calling `Push` without enumerating the result still advances the stage.
 - **Options.** Options are init-only properties with the defaults given here. Three options change while running: `PulseMeasurement.ReducedCarrierLevel`, `SyntheticEdgeSource.Speed` and `.Noise`, and `ReplayEdgeSource.Speed`. They are written from the UI thread and read on the pump thread, so they use a `volatile` field (`ReducedCarrierLevel`) or `Volatile.Read` and `Volatile.Write` (the `double` options, which cannot be `volatile`).
@@ -142,7 +142,7 @@ For each edge, in this order:
 
 Each `Push` outputs zero or one pulse. A pulse comes out at the next entering edge after it ends, normally the top of the next second, so stage 2 lags by up to one second.
 
-`Reset()` discards `open`, `pending`, and the last edge's level and timestamp. It outputs nothing, so the pending pulse is lost; this is what the plan's "`Reset()` flushes it" means. The counters are not reset: they count over the stage's lifetime.
+`Reset()` discards `open`, `pending`, and the last edge's level and timestamp. It outputs nothing, so the pending pulse is lost. The counters are not reset: they count over the stage's lifetime.
 
 A reduced-carrier glitch that ends less than `MinPulseMicros` before the next second's pulse is bridged into that pulse and lengthens it. This is accepted: the glitch has to land within 50 ms of the top of a second.
 
@@ -359,7 +359,7 @@ On an accepted frame:
 - `FrameStartMicros` and `FrameEndMicros` come from the frame.
 - `OffsetFromPc = (FrameUtc + TimeSpan.FromSeconds(60)) - timeProvider.GetUtcNow()`, taken during `Push`. The push happens when the entering edge of the next frame's second 0 releases the second-59 pulse from stage 2, 60 s after the instant the frame encodes, and the first term moves `FrameUtc` to that moment. If that edge is lost, the next entering edge releases the pulse instead, and the offset reads 1 s low until the next accepted frame.
 
-On a rejected frame these four values stay as they were, so `Holding` keeps showing the last good time. Local time is derived in the UI from `Dst`.
+On a rejected frame these four values stay as they were, so `Holding` keeps showing the last good time. Local time is derived in the UI, in the PC's time zone.
 
 Under replay, `OffsetFromPc` compares a recorded frame with today's PC clock and means little; the recorded offset comes from `CaptureInfo.WallSamples`.
 
@@ -586,7 +586,7 @@ public sealed class ReplayEdgeSource : IEdgeSource
 - **`Speed = 0`.** Nothing waits, and each `Sample` counts as due when it is read.
 - **Example at `Speed = 1`.** For `H 1000000`, `L 1200000`, `H 2000000`: the first leaves at once and the second is due 200 ms later. If that delay ends at 215 ms, the third is still due 1,000 ms after the first, so the source waits 785 ms for it, not 800.
 
-A delay on Windows ends up to a timer tick late, about 15 ms. Waiting for each gap in full let that add up: a replay at 10× ran 22% slow (measured 2026-11-13, in Step 13 of the construction plan).
+A delay on Windows ends up to a timer tick late, about 15 ms. Waiting for each gap in full let that add up: a replay at 10× ran 22% slow (measured 2026-11-13).
 
 ## Adapters
 
@@ -643,9 +643,9 @@ public static class CaptureCatalog
 - **`CaptureFile.FileName`.** Follows the naming rule in `capture-format.md`. It throws `ArgumentException` for a label with anything but lowercase letters, digits, and hyphens.
 - **`CaptureWriter.WriteHeader`.** Writes the header lines in `capture-format.md` order. It must be called once, before any `WriteLine`; otherwise it throws `InvalidOperationException`.
 - **`CaptureWriter.WriteLine`.** Writes the raw line verbatim plus `\n`, and remembers the timestamp of the last edge line. After writing, if an edge has been seen and `timeProvider.GetUtcNow()` has reached the next wall time, it writes `# wall <UTC, yyyy-MM-ddTHH:mm:ssZ> <micros>` and moves the next wall time to the following minute boundary. The first wall time is the first minute boundary after the first edge line. The caller owns, flushes, and disposes the `TextWriter`.
-- **`CaptureCatalog.List`.** Covers `*.edges.txt` in `directory`, newest `Recorded` first. `Duration` is the last edge timestamp minus the first, or zero with fewer than two edges. A file whose header fails `CaptureInfo.Parse` is left out.
+- **`CaptureCatalog.List`.** Covers `*.edges.txt` in `directory`, newest `Recorded` first. `Duration` is the last edge timestamp minus the first, or zero with fewer than two edges. A file whose header fails `CaptureInfo.Parse` is left out, and so is one that cannot be read, such as one that is being recorded.
 
-The Tools commands (`ports`, `record`, `decode`) are specified in Steps 10 and 11 of the construction plan; they define no types of their own.
+The Tools commands (`ports`, `record`, `decode`) define no types of their own. [`captures/README.md`](../../captures/README.md) describes them.
 
 ## Worked examples
 

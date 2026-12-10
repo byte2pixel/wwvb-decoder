@@ -2,7 +2,7 @@
 
 The layout, visual language, and page structure of the visualizer (`ui/`). The libraries are decided in [ADR-0007](adr/0007-tailwind-shadcn-hand-drawn-views.md); the messages the page consumes are specified in [`webview2-messages.md`](webview2-messages.md). When this document and that one disagree about a payload, that one is right.
 
-The screen has two jobs. It shows the whole pipeline working at a glance, including a fault moving from one stage to the next. And it lets the presenter stop on one stage and explain it to the back of the room. Those are the two modes: **overview** and **focus**.
+The screen has two jobs. It shows the whole pipeline working at a glance, including a fault moving from one stage to the next. And it lets the user stop on one stage and see it in detail. Those are the two modes: **overview** and **focus**.
 
 ## Principles
 
@@ -12,7 +12,7 @@ The screen has two jobs. It shows the whole pipeline working at a glance, includ
 4. **The page never decodes.** Field values, verdicts, and clock status come from the host. The page may count, group, and label what it receives.
 5. **Hue means health.** Green, amber, and red are reserved for status. Data uses one accent color: a 1 is lit, a 0 is dim, a marker is neutral.
 6. **Every panel has a state for no data.** Nothing is blank or broken before a source starts or while a frame is filling.
-7. **Built for a projector.** The whole screen scales with the window, text meets contrast targets, and nothing depends on hue alone.
+7. **Readable at a distance.** The whole screen scales with the window, text meets contrast targets, and nothing depends on hue alone.
 
 ## Screen regions
 
@@ -41,13 +41,13 @@ A warning from the host adds a row of 32 between the app bar and the rail for as
 
 ### Scaling
 
-The page scales as one piece, like a slide. The root font size is `min(100vw / 80, 100vh / 45)`, which is 16 px at 1280 by 720 and 24 px at 1920 by 1080. Every size is in `rem`, so Tailwind's spacing and type scales follow. Borders stay 1 px. At another aspect ratio the two flexible panels take the extra room.
+The page scales as one piece. The root font size is `min(100vw / 80, 100vh / 45)`, which is 16 px at 1280 by 720 and 24 px at 1920 by 1080. Every size is in `rem`, so Tailwind's spacing and type scales follow. Borders stay 1 px. At another aspect ratio the two flexible panels take the extra room.
 
 Canvas views measure their own box with a `ResizeObserver` and multiply by `devicePixelRatio`, so they stay sharp at any scale.
 
 ## Tokens
 
-Starting values. Tune them in the room during the on-site week; the names are what the code depends on.
+The names are what the code depends on; the values can be tuned.
 
 | Token | Dark | Light | Use |
 | --- | --- | --- | --- |
@@ -209,12 +209,12 @@ Before the first frame the panel shows its column headings and `No frames yet`.
 - The digits tick on the decoded second, read from the source clock on every animation frame. With no present to read, as when the source is stopped, they show the time at the end of the last accepted frame.
 - Under the digits: the date and day of year, `2026-12-10 · day 344`.
 - The four statuses in a row, No signal, Acquiring, Locked, Holding, with the current one outlined in its health color. The panel's header line names it too.
-- Four rows: last accepted frame, `19:30 UTC`; accepted in a row, or rejected since then as `2 of 3`; offset from the PC clock, `+37 ms`; local time, US Central, `13:30:07 CST`.
+- Four rows: last accepted frame, `19:30 UTC`; accepted in a row, or rejected since then as `2 of 3`; offset from the PC clock, `+37 ms`; local time, `13:30:07 CST`.
 - The last accepted frame's time is the frame's own, the time at its first second. A frame is only known when it has ended, so that row and the decoded-frames table read a minute behind the digits. The digits add the source time since the frame began.
 - The status changes only when a frame is validated. A loss of frame sync yields no frame, so the clock stays as it was, Locked included, while the frame panel searches; it goes to Holding on the next rejected frame.
 - One font size, set from the panel's width and height, scales everything in the view.
 - Under replay the offset row reads `Recorded offset` and is computed from the most recent `# wall` line received as `info`. It shows a dash until one arrives.
-- Local time uses the `dst` field. On a `beginsToday` or `endsToday` day it uses the offset the day began with and is marked approximate, because the bits do not carry the 02:00 switch.
+- Local time is the decoded UTC time in the PC's time zone. It does not use the `dst` field, which speaks for United States time zones only.
 
 ### App bar
 
@@ -233,7 +233,7 @@ Name; a three-way source control (Live, Replay, Synthetic); the selected source'
 - **A capture row** reads `overnight · 9 Nov 2026, 04:34 UTC · 8 h 45 min`. First is the label the capture was recorded under, the part of its file name after the timestamp, because that is what tells two rows apart at a glance. Then when it was recorded, in UTC, with the month as a word, and how long it runs. A file that is not named as [`capture-format.md`](capture-format.md) names one shows its name without the extensions.
 - **An empty list** reads `No ports found` or `No captures found`, on its button and as its only row.
 - **Signal settings** is a popover with the reduced-carrier level, High or Low. A pick is sent as `setReducedCarrierLevel` at once, whether or not a source runs, because the host keeps the level from one run to the next. The signal panel reads the carrier with the same level.
-- **The pressed button** of the source, the speed, and the level is drawn in the accent color, so the choice can be read from the back of the room.
+- **The pressed button** of the source, the speed, and the level is drawn in the accent color, so the choice can be read from a distance.
 
 The app bar starts from the host's [`selection`](webview2-messages.md#selection), which arrives with the reply to `hello`: the source, the port, the capture, the speed, the noise, and the level. So a reloaded page shows what the host is running, and a restarted host shows what it ran last, and starts it again. Until `selection` arrives the values are the host's defaults: Synthetic, nothing picked (so the first port and the newest capture count as picked), 1×, noise 0, and High.
 
@@ -243,7 +243,7 @@ The app bar starts from the host's [`selection`](webview2-messages.md#selection)
 
 ### Warning banner
 
-A row between the app bar and the rail, 32 high, that is there only while the latest `sourceStatus` carries a `warning`. It is the one place where the host tells the presenter something to act on: that the logger was not found and a capture is playing in its place, or that the reduced-carrier level looks inverted (Step 15, Task 3).
+A row between the app bar and the rail, 32 high, that is there only while the latest `sourceStatus` carries a `warning`. It is the one place where the host tells the user something to act on: that the logger was not found and a capture is playing in its place, or that the reduced-carrier level looks inverted.
 
 - The text is the host's, shown as it comes. The page does not parse it.
 - It is drawn in the warning color with a warning glyph before the text, so it does not depend on hue, and it is announced to a screen reader as a status.
@@ -252,13 +252,13 @@ A row between the app bar and the rail, 32 high, that is there only while the la
 
 ### Status bar and protocol log
 
-The status bar shows the run state from `sourceStatus`, the source's name and detail, the last `seq` with a count of gaps, and the key hints: `1 to 7 stage · Esc overview · ? shortcuts`. The protocol log from Step 8 becomes a drawer opened with `L`. It is a development tool and is closed on stage.
+The status bar shows the run state from `sourceStatus`, the source's name and detail, the last `seq` with a count of gaps, and the key hints: `1 to 7 stage · Esc overview · ? shortcuts`. The protocol log is a drawer opened with `L`. It is a development tool and starts closed.
 
 ## Focus views
 
-Pressing `1` to `7` replaces the panels with one stage, sized to be read from the back of the room. The app bar, rail, and status bar stay, and the rail highlights the stage. Each focus view has the same header: the stage number, its name, its type (`IStage<Frame, DecodedFrame>`), and its rule in a sentence or two.
+Pressing `1` to `7` replaces the panels with one stage, sized to be read from a distance. The app bar, rail, and status bar stay, and the rail highlights the stage. Each focus view has the same header: the stage number, its name, its type (`IStage<Frame, DecodedFrame>`), and its rule in a sentence or two.
 
-Under the header, a view shows its stage at work: what goes in, the rule applied to it, and what comes out. Step 16 built these views. Until then a focus view was the overview's panel enlarged.
+Under the header, a view shows its stage at work: what goes in, the rule applied to it, and what comes out.
 
 | Stage | Shows |
 | --- | --- |
@@ -405,7 +405,7 @@ bridge (or simulator)  ->  store  ->  React components   (rail, tables, clock, c
 ```
 
 - **Store.** One Zustand store. Each message type is handled by a pure reducer that is tested on its own. The store keeps ring buffers (2,000 edges, 300 pulses, 600 symbols, 120 filled slots, 20 validation results, 50 info lines, 5 sync losses), the latest message of each type for the rail, and the counters. A filled slot is a `slotFilled` event together with the start time of the symbol that arrived just before it, which is the symbol it placed. The signal panel's second lane and the frame panel both read that buffer.
-- **The page's own state.** The store also holds what the page decides for itself: the focused stage, the open drawer, the app bar's picks with the reduced-carrier level, the warning the presenter closed, and the frame selected in the stage 6 table. They are outside the reducer, so a source reset leaves them alone, with one exception: it forgets the selected frame, because the frames are numbered from 1 again. Two more messages reach them: `selection` sets the picks and the level, and a `sourceStatus` with an empty `warning` forgets the warning that was closed.
+- **The page's own state.** The store also holds what the page decides for itself: the focused stage, the open drawer, the app bar's picks with the reduced-carrier level, the warning the user closed, and the frame selected in the stage 6 table. They are outside the reducer, so a source reset leaves them alone, with one exception: it forgets the selected frame, because the frames are numbered from 1 again. Two more messages reach them: `selection` sets the picks and the level, and a `sourceStatus` with an empty `warning` forgets the warning that was closed.
 - **Rendering.** Components subscribe to small slices, so a new edge batch does not re-render the tables. The canvas views do not go through React at all.
 - **View models.** Each custom view has a pure function from buffers, size, and tokens to a list of things to draw, and a thin component that paints the list. Tests cover the function. The same split holds for a focus view's own panels: what a check list, a state diagram, or the last pulse's card shows is decided by a function of the store's state.
 - **Simulator.** When `window.chrome.webview` is absent, a simulator bridge plays a recorded message stream at a chosen speed and answers commands with canned status. Its reply to `hello` ends with a `selection` of the defaults. The recording is taken from the real host, so the simulator cannot drift from the protocol.
@@ -417,7 +417,7 @@ Edges arrive in batches every 100 ms and only when the carrier changes, so the p
 - It maps `performance.now()` to source microseconds, anchored on the first edge and advancing at the source's speed (1 for live and synthetic, the replay speed for replay). The speed is the `speed` of the latest `sourceStatus`, so it changes when the host says it has, not when the page asks.
 - Every later batch corrects it with the timestamp of its newest edge:
   - An edge later than the estimate proves the clock is behind. The whole difference is made up.
-  - An edge earlier than the estimate is the normal case, because edges arrive late. A tenth of the difference is taken back. This keeps the clock with a stream that runs slower than its nominal speed, which a paced source can (see Step 13, Task 1 in the construction plan), and with a Pico whose crystal runs slower than the PC's.
+  - An edge earlier than the estimate is the normal case, because edges arrive late. A tenth of the difference is taken back. This keeps the clock with a stream that runs slower than its nominal speed, which a paced source can (see the replay source's pacing in [`pipeline-contracts.md`](pipeline-contracts.md)), and with a Pico whose crystal runs slower than the PC's.
 - It never jumps and never runs backwards. A correction changes how fast the clock runs over the next 250 ms. An edge that arrives during a correction is compared with where the clock is heading, so the rest of the correction is kept.
 - It keeps running when edges stop, so a flat carrier still scrolls.
 - The page discards the anchor when the source resets or stops.
@@ -439,9 +439,9 @@ The reducer also appends each loss to a list of the newest five, with a number t
 
 ## Protocol additions
 
-Each lands with its example file and both test suites, in the step that needs it.
+Each has its example file and is tested on both sides.
 
-**`frameLayout` (the frame panel, Step 13).** The frame layout is written down in exactly two places in code, `WwvbFrameLayout` and the Rust crate. A TypeScript copy would be a third, so the host sends it once, in its reply to `hello`. The payload is specified in [`webview2-messages.md`](webview2-messages.md#framelayout): a role and a bit weight for each of the 60 seconds.
+**`frameLayout` (the frame panel).** The frame layout is written down in exactly two places in code, `WwvbFrameLayout` and the Rust crate. A TypeScript copy would be a third, so the host sends it once, in its reply to `hello`. The payload is specified in [`webview2-messages.md`](webview2-messages.md#framelayout): a role and a bit weight for each of the 60 seconds.
 
 - The page derives a field's bracket from the first and last second with its role.
 - The message carries no marker names. The page names the marker seconds in order: `Pr`, `P1` to `P5`, `P0`.
@@ -449,9 +449,9 @@ Each lands with its example file and both test suites, in the step that needs it
 
 Adding a message type does not change an existing one, so the protocol number stays 1.
 
-**`selection` and the `warning` of `sourceStatus` (Step 15).** The host remembers the page's choices in a settings file and starts the remembered source at launch. `selection` tells a page that has just loaded what they are, and `warning` carries what the banner shows. Both are specified in [`webview2-messages.md`](webview2-messages.md#selection), with the file and the launch rule under [What the host remembers](webview2-messages.md#what-the-host-remembers). `warning` is a new field of an existing message, which either side may add: a page without it shows no banner, and a host without it sends none.
+**`selection` and the `warning` of `sourceStatus`.** The host remembers the page's choices in a settings file and starts the remembered source at launch. `selection` tells a page that has just loaded what they are, and `warning` carries what the banner shows. Both are specified in [`webview2-messages.md`](webview2-messages.md#selection), with the file and the launch rule under [What the host remembers](webview2-messages.md#what-the-host-remembers). `warning` is a new field of an existing message, which either side may add: a page without it shows no banner, and a host without it sends none.
 
-**Pulse statistics (not added).** `PulseMeasurement` counts `GlitchesDropped` and `GapsBridged`, but no message carries them, and Step 16 left it that way. The stage 2 focus view marks each dropped glitch and each bridged gap where it happened instead, which the page works out from the edges and the pulses it already receives (see [Stage 2: pulses](#stage-2-pulses)). A running count would need a message of its own, with its example file and both test suites.
+**Pulse statistics (not added).** `PulseMeasurement` counts `GlitchesDropped` and `GapsBridged`, but no message carries them. The stage 2 focus view marks each dropped glitch and each bridged gap where it happened instead, which the page works out from the edges and the pulses it already receives (see [Stage 2: pulses](#stage-2-pulses)). A running count would need a message of its own, with its example file and both test suites.
 
 ## Keyboard
 
@@ -461,7 +461,7 @@ Keys are left to the control while a text field or slider has focus, and while a
 | --- | --- |
 | `1` to `7` | Focus that stage |
 | `Esc` or `0` | Back to the overview |
-| Left and right arrows, Page Up, Page Down | Previous and next stage, so a presenter remote works |
+| Left and right arrows, Page Up, Page Down | Previous and next stage, so a slide remote works too |
 | `T` | Switch theme |
 | `L` | Protocol log |
 | `?` | Shortcut list |
@@ -478,7 +478,7 @@ Keys are left to the control while a text field or slider has focus, and while a
 - A key the page acts on goes no further. An arrow key pressed on a source or speed button changes the stage and does not also move the focus along the buttons.
 - When a key acts, the control that has focus gives it up. A button clicked with the mouse keeps focus, and the browser draws its focus ring on the next key press, so a stage key would light up the Start button. Tab carries on from the control that had focus.
 
-Three things were added in Step 15, for the presenter:
+Three more things:
 
 - **`D`, the noise demo.** On is the synthetic source started at noise 0.10, where frames still complete and stage 6 rejects some of them. `D` picks Synthetic and that noise in the app bar and sends `selectSource`, also when the synthetic source is the one running. The reason is a measurement of 2026-11-22: the source draws the same noise on every start, so a new start rejects its first frame after one minute, every time, while noise turned up on a source that already ran gave a rejected row within five minutes in 8 of 60 tries. Pressed while the synthetic source runs at 0.10, to within half a step of the slider, `D` sends `setNoise` with 0, and the source runs on without its noise. So one press shows a rejection and the next shows the clock recovering. Like `T`, it does nothing while a drawer is open.
 - **`F11`, full screen.** The window loses its title bar and its border and covers the monitor it is on, the taskbar too. `F11` again gives the window back as it was, maximized or not. The page does not see the key. In a browser, where the page runs on the simulator, `F11` is the browser's own full screen.

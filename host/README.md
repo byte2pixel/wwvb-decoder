@@ -22,8 +22,8 @@ Every type in Core is in the namespace `WwvbDecoder.Core`, whichever folder it l
 | `Ports/` | The interfaces Core works through: `IEdgeSource` and `IStage<TIn,TOut>`. |
 | `Sources/` | Edge sources that are pure computation: `SyntheticEdgeSource`. |
 | `Protocol/` | The serial line grammar: `EdgeLineCodec`. |
-| `Stages/` | The decoder stages. Added in Steps 5 to 7. |
-| `Pipeline/` | `DecoderPipeline`. Added in Steps 5 to 7. |
+| `Stages/` | The decoder stages. |
+| `Pipeline/` | `DecoderPipeline`, which wires the stages together. |
 
 ## Host layout
 
@@ -40,7 +40,7 @@ Every type is in the namespace `WwvbDecoder.Host.Bridge`, `WwvbDecoder.Host.Serv
 | `App.xaml.cs` | Composition root: `TimeProvider.System`, the pipeline, the bridge, the settings store, the controller, and the window. |
 | `Chrome/ThemeColors.cs`, `Chrome/TitleBarColors.cs`, `Chrome/TitleBar.cs` | The window around the page. `ThemeColors.For(theme)` holds the page's `--background`, `--bar`, `--foreground`, and `--signal` for each theme, and a test reads `ui/src/index.css` to hold them to it. `TitleBarColors.For(theme)` gives dark mode and the bar and title colors as `COLORREF` values. `TitleBar.Apply` sets them with `DwmSetWindowAttribute`, which needs `AllowUnsafeBlocks` for `LibraryImport`; an attribute Windows refuses is logged, never thrown, as Windows 10 refuses the two colors. |
 | `app.ico` | The app's icon, on the exe, the taskbar, and the title bar. It is `ui/public/favicon.svg` drawn by headless Chrome at 16, 20, 24, 32, 40, 48, 64, and 256 px and packed as PNG images. |
-| `MainWindow.xaml.cs` | Owns the WebView2 control, chooses the dev server or `wwwroot`, forwards `WebMessageReceived` to the controller, and posts outgoing JSON. It starts in the theme the controller remembers: the title bar, a loading view of the icon's waveform and the app's name, and WebView2's preferred color scheme, which the script in `index.html` reads before the page draws. The page is hidden until its `hello`, a navigation that fails, or 3 s after a load that brought no `hello`, and then replaces the loading view. The window's code has no tests, and Sonar leaves `MainWindow.xaml.cs` and `App.xaml.cs` out of its coverage. On `setTheme` it colors all of it again before the controller remembers the theme. A start that fails ends with a message and exit code 1, never with an empty window: the WebView2 runtime is missing, `wwwroot/index.html` is missing, or the start failed some other way. For the presenter: `F11` switches full screen, taken in `OnPreviewKeyDown`, where WebView2 raises its accelerator keys, the function keys among them, before the page sees them. The change is made after the handler has returned, because the browser process waits on it. The page gets the keyboard when it has loaded, so its keys work with no click first. In Release the browser's own keys and its right-click menu are off (`AreBrowserAcceleratorKeysEnabled`, `AreDefaultContextMenusEnabled`), so `F5` cannot load the page again in front of the room. Debug keeps them, for the dev tools. |
+| `MainWindow.xaml.cs` | Owns the WebView2 control, chooses the dev server or `wwwroot`, forwards `WebMessageReceived` to the controller, and posts outgoing JSON. It starts in the theme the controller remembers: the title bar, a loading view of the icon's waveform and the app's name, and WebView2's preferred color scheme, which the script in `index.html` reads before the page draws. The page is hidden until its `hello`, a navigation that fails, or 3 s after a load that brought no `hello`, and then replaces the loading view. The window's code has no tests, and Sonar leaves `MainWindow.xaml.cs` and `App.xaml.cs` out of its coverage. On `setTheme` it colors all of it again before the controller remembers the theme. A start that fails ends with a message and exit code 1, never with an empty window: the WebView2 runtime is missing, `wwwroot/index.html` is missing, or the start failed some other way. `F11` switches full screen, taken in `OnPreviewKeyDown`, where WebView2 raises its accelerator keys, the function keys among them, before the page sees them. The change is made after the handler has returned, because the browser process waits on it. The page gets the keyboard when it has loaded, so its keys work with no click first. In Release the browser's own keys and its right-click menu are off (`AreBrowserAcceleratorKeysEnabled`, `AreDefaultContextMenusEnabled`), so `F5` cannot load the page again. Debug keeps them, for the dev tools. |
 
 Threading: commands arrive on the dispatcher and are handled there; the pipeline pumps on a thread-pool thread and the bridge marshals every outgoing message back to the dispatcher. A command that fails is answered with `sourceStatus` in `state: "error"`; the host never throws into the page.
 
@@ -74,7 +74,7 @@ To run the host against a production bundle instead, run `npm run build` in `ui/
 
 The captures directory, which `captures` lists and `selectSource` with `replay` reads from, is the nearest `captures` folder at or above the executable: the repo's own under F5, and one beside the executable when published. With none, the list is empty. `--captures <dir>` on the command line names another directory; a relative one is taken from the current directory. The host refuses to replay a file outside it.
 
-Manual check of the bridge: launch, and the page's log should show `sourceStatus`, `ports`, `captures`, and `frameLayout` in reply to its `hello`. Start the synthetic source and every stage type counts up; `clock` reaches `locked` after the third accepted frame; Stop answers `sourceStatus` `stopped`.
+Manual check of the bridge: launch, and the page's log should show `sourceStatus`, `ports`, `captures`, and `frameLayout` in reply to its `hello`. Start the synthetic source and every stage type counts up; `clock` reaches `locked` after the second accepted frame; Stop answers `sourceStatus` `stopped`.
 
 ## Publishing
 
@@ -96,7 +96,7 @@ The tools are there for two jobs on that PC. Run them from the folder that holds
 
 ```powershell
 tools\WwvbDecoder.Tools.exe ports
-tools\WwvbDecoder.Tools.exe record --port COM3 --label room    # writes captures\<time>-room.edges.txt
+tools\WwvbDecoder.Tools.exe record --port COM3 --label desk    # writes captures\<time>-desk.edges.txt
 tools\WwvbDecoder.Tools.exe tx-sync COM5                       # sets the desk-top transmitter's clock
 ```
 

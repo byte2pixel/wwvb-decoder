@@ -96,7 +96,7 @@ dotnet run --project host/src/WwvbDecoder.Tools -c Release -- decode capture cap
 dotnet run --project host/src/WwvbDecoder.Tools -- decode port COM3
 ```
 
-`--speed` paces the replay: 1 is real time (the default), 10 is ten times faster, 0 emits everything as fast as possible. A whole night at speed 0 takes about a second and prints about 160,000 lines, so redirect it to a file. At a paced speed every line is flushed as it happens. A paced replay cannot run faster than about 30x, because each wait is at least the Windows timer tick of about 15 ms.
+`--speed` paces the replay: 1 is real time (the default), 10 is ten times faster, 0 emits everything as fast as possible. A whole night at speed 0 takes about a second and prints about 160,000 lines, so redirect it to a file. At a paced speed every line is flushed as it happens.
 
 One second of a locked frame looks like this. The pulse that started at the previous `High` is released by the next second's entering edge, so stages 2 to 4 report it one edge late:
 
@@ -151,7 +151,7 @@ The pulse start at the top of that second bounced. The receiver output went high
 
 ### Decode result
 
-Run through `decode capture ... --speed 0` on 2026-11-10 (Step 11):
+Run through `decode capture ... --speed 0` on 2026-11-10:
 
 | Result | Value |
 | --- | --- |
@@ -163,4 +163,4 @@ Run through `decode capture ... --speed 0` on 2026-11-10 (Step 11):
 | Stage 2 counters | Glitches dropped 0, gaps bridged 0, unpaired edges 1 |
 | Malformed lines | 0 |
 
-The glitch cost nothing. The first `L` ended the previous pulse normally, stage 2 counted the second `L` as the one unpaired edge, the next pulse measured as a normal 207 ms zero, and stage 4 filled second 3 of the 10:28 frame with it. That frame was accepted and the clock stayed locked. The `# dropped 1` line appeared as an `Info:` line five seconds later and changed nothing.
+The glitch cost nothing. The first `L` ended the previous pulse normally, stage 2 counted the second `L` as the one unpaired edge, the next pulse measured as a normal 207 ms zero, and stage 4 filled second 4 of the 10:28 frame with it. That frame was accepted and the clock stayed locked. The `# dropped 1` line appeared as an `Info:` line five seconds later and changed nothing.
