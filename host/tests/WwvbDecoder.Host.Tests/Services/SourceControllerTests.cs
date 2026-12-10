@@ -1,4 +1,5 @@
 using System.IO;
+using System.Runtime.CompilerServices;
 using WwvbDecoder.Host.Bridge;
 using WwvbDecoder.Host.Services;
 
@@ -592,5 +593,76 @@ public class SourceControllerTests
             .OfType<SourceStatus>()
             .Select(s => s.Detail)
             .ShouldBe(["", "reset: start"]);
+    }
+
+    /// <summary>A source that stops only when the test lets it, like a port that is slow to close.</summary>
+    private sealed class SlowToStopSource(string name, Task mayStop) : IEdgeSource
+    {
+        public string Name { get; } = name;
+
+        public async IAsyncEnumerable<EdgeEvent> ReadAsync(
+            [EnumeratorCancellation] CancellationToken ct
+        )
+        {
+            yield return new EdgeEvent.Reset("open");
+            try
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+            }
+            finally
+            {
+                await mayStop;
+            }
+        }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
+    [Fact]
+    public async Task ACommandSentWhileAnotherIsHandled_WaitsItsTurn()
+    {
+        // Arrange: a port is open, and slow to close
+        var mayStop = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _environment.Serial = port => new SlowToStopSource($"serial {port}", mayStop.Task);
+        await using SourceController controller = CreateController();
+        await controller.HandleAsync(new Command.SelectSerial(Port: "COM3"));
+        await _poster.WaitForAsync(p => p.Payload is SourceStatus { Detail: "reset: open" });
+
+        // Act: two more picks before it has closed
+        Task second = controller.HandleAsync(new Command.SelectSerial(Port: "COM5"));
+        Task third = controller.HandleAsync(new Command.SelectSynthetic(Noise: 0.0));
+        mayStop.SetResult();
+        await Task.WhenAll(second, third);
+
+        // Assert: each ran in its turn, and the last pick is the one that plays
+        _poster
+            .Posted.Select(p => p.Payload)
+            .OfType<SourceStatus>()
+            .Where(status => status.Detail.Length == 0)
+            .Select(status => (status.Name, status.State))
+            .ShouldBe([
+                ("serial COM3", SourceState.Running),
+                ("serial COM5", SourceState.Running),
+                ("synthetic", SourceState.Running),
+            ]);
+        controller.Status.Source.ShouldBe(SourceKind.Synthetic);
+        _settings.Saved[^1].Source.ShouldBe(SourceKind.Synthetic);
+    }
+
+    [Fact]
+    public async Task ACommandThatFails_DoesNotStopTheNext()
+    {
+        // Arrange
+        _environment.Synthetic = _ => throw new InvalidOperationException("broken");
+        await using SourceController controller = CreateController();
+        await Should.ThrowAsync<InvalidOperationException>(() =>
+            controller.HandleAsync(new Command.SelectSynthetic(Noise: 0.0))
+        );
+
+        // Act
+        await controller.HandleAsync(new Command.ListPorts());
+
+        // Assert
+        _poster.Posted.ShouldHaveSingleItem().Type.ShouldBe("ports");
     }
 }

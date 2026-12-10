@@ -318,7 +318,7 @@ interface SourceStatus {
 | `source` | Which kind of source is selected; `none` before the first `selectSource` and after `stop` |
 | `name` | The source's display name: `serial COM5`, `replay`, `synthetic`, or empty for `none` |
 | `state` | `running` while the pipeline is pumping; `stopped` after `stop` or when a replay without looping reaches its end; `error` when the source could not start or the run faulted |
-| `detail` | Display text. For a serial source the banner line once seen; for an error the exception message; on a source reset `reset: <reason>` with the reason from the contracts document (`open`, `start`, `session`, `loop`, `timestamp went backwards`); otherwise empty or a short description |
+| `detail` | Display text. For a serial source the banner line once seen; for an error the exception message; on a source reset `reset: <reason>` with the reason from the contracts document (`open`, `start`, `session`, `loop`, `timestamp went backwards`), in one status per reset, because the page starts over on it; otherwise empty or a short description |
 | `speed` | How fast the source's time runs against real time. While a replay is the source it is the replay's speed, 0 for as fast as possible. In every other status it is 1. The page runs its source clock at this speed |
 | `warning` | Display text for something the user should know and may have to act on, or empty. The page shows it as a banner |
 

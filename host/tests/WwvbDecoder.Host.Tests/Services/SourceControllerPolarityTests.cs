@@ -129,6 +129,10 @@ public class SourceControllerPolarityTests
     private IEnumerable<SourceStatus> Statuses() =>
         _poster.Posted.Select(p => p.Payload).OfType<SourceStatus>();
 
+    /// <summary>How many statuses told the page to start over.</summary>
+    private int TimesReset() =>
+        Statuses().Count(status => status.Detail.StartsWith("reset:", StringComparison.Ordinal));
+
     private int TimesWarned() =>
         Statuses().Count(status => status.Warning == PolarityWatch.Warning);
 
@@ -155,13 +159,68 @@ public class SourceControllerPolarityTests
 
         // Assert: the run goes on, with the warning in its status, in the document's words
         controller.Status.ShouldBe(
-            new SourceStatus(SourceKind.Synthetic, "synthetic", SourceState.Running, "reset: start")
+            new SourceStatus(SourceKind.Synthetic, "synthetic", SourceState.Running, "")
             {
                 Warning =
                     "The reduced-carrier level looks inverted. Try the other level in the signal settings.",
             }
         );
         TimesWarned().ShouldBe(1, "it is sent once");
+    }
+
+    [Fact]
+    public async Task TheWarning_ComesAndGoesWithTheLevel_AndResetsThePageNoMore()
+    {
+        // Arrange
+        SyntheticPlays(Markers(startSecond: 10, count: 23));
+        await using SourceController controller = CreateController();
+        await controller.HandleAsync(new Command.SelectSynthetic(Noise: 0.0));
+        await UntilAsync(() => TimesWarned() == 1);
+
+        // Act
+        await controller.HandleAsync(new Command.SetReducedCarrierLevel(PinLevel.Low));
+
+        // Assert: the page starts over on every status that says so, and only the start does
+        controller.Status.Warning.ShouldBeEmpty();
+        TimesReset().ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task TheWarning_GoesWithAFrame_AndResetsThePageNoMore()
+    {
+        // Arrange
+        SyntheticPlays(
+            Markers(startSecond: 10, count: 23).Concat(Frames(startSecond: 40, count: 3))
+        );
+        await using SourceController controller = CreateController();
+
+        // Act
+        await controller.HandleAsync(new Command.SelectSynthetic(Noise: 0.0));
+        await UntilAsync(() => TimesWarned() == 1);
+        await UntilAsync(() => controller.Status.Warning.Length == 0);
+
+        // Assert
+        TimesReset().ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task TheWarning_KeepsTheLoggersBanner()
+    {
+        // Arrange
+        const string banner = "# wwvb-edge-logger 0.1.0 pin=2";
+        _environment.Serial = port => new FakeEdgeSource
+        {
+            Name = $"serial {port}",
+            Script = [new EdgeEvent.Info(banner), .. Markers(startSecond: 10, count: 23)],
+        };
+        await using SourceController controller = CreateController();
+
+        // Act
+        await controller.HandleAsync(new Command.SelectSerial(Port: "COM3"));
+        await UntilAsync(() => TimesWarned() == 1);
+
+        // Assert
+        controller.Status.Detail.ShouldBe(banner);
     }
 
     [Fact]

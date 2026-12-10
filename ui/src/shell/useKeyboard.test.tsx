@@ -218,7 +218,7 @@ describe("useKeyboard", () => {
     expect(start).toHaveFocus();
   });
 
-  it.each(["Port", "Noise", "Notes", "Capture"])(
+  it.each(["Port", "Notes", "Capture"])(
     "leaves a key pressed in the %s control to the control",
     async (name) => {
       const user = userEvent.setup();
@@ -232,6 +232,53 @@ describe("useKeyboard", () => {
       expect(bridge.send).not.toHaveBeenCalled();
     },
   );
+
+  it.each([
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowUp",
+    "ArrowDown",
+    "PageUp",
+    "PageDown",
+    "Home",
+    "End",
+  ])("leaves %s to a slider, which it moves", (key) => {
+    render(<Page />);
+    const slider = screen.getByLabelText("Noise");
+    slider.focus();
+
+    expect(fireEvent.keyDown(slider, { key })).toBe(true);
+
+    expect(ui()).toEqual({ focus: null, drawer: null });
+    expect(slider).toHaveFocus();
+  });
+
+  // A slider keeps the focus after a drag, so the page would seem to have lost its keys.
+  it("still listens to the other keys while a slider has focus", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    const slider = screen.getByLabelText("Noise");
+
+    slider.focus();
+    await user.keyboard("2");
+    expect(ui().focus).toBe(2);
+
+    slider.focus();
+    await user.keyboard("{Escape}");
+    expect(ui().focus).toBeNull();
+
+    slider.focus();
+    await user.keyboard("t");
+    expect(isDark()).toBe(true);
+
+    slider.focus();
+    await user.keyboard("d");
+    expect(bridge.send).toHaveBeenLastCalledWith({
+      command: "selectSource",
+      source: "synthetic",
+      noise: 0.1,
+    });
+  });
 
   it("leaves a key pressed on the button of an open list to the list", async () => {
     const user = userEvent.setup();
