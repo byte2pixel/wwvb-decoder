@@ -432,14 +432,20 @@ describe("App", () => {
     expect(await screen.findByRole("option")).toBeInTheDocument();
   });
 
-  it("leaves a key pressed in the noise slider to the slider", async () => {
+  it("leaves the arrow keys to the noise slider, and no other key", async () => {
     const user = userEvent.setup();
     render(<App bridge={fakeBridge().bridge} clock={idleClock()} />);
 
     // The slider's real control is an <input type="range"> inside the thumb.
     screen.getByLabelText("Noise", { selector: "input" }).focus();
-    await user.keyboard("2{ArrowRight}");
+    await user.keyboard("{ArrowRight}");
 
     expect(panels()).toEqual(overviewPanels);
+    expect(useAppStore.getState().picks.noise).toBe(0.05);
+
+    await user.keyboard("2");
+
+    expect(panels()).not.toEqual(overviewPanels);
+    expect(useAppStore.getState().focus).toBe(2);
   });
 });

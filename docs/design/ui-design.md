@@ -455,7 +455,7 @@ Adding a message type does not change an existing one, so the protocol number st
 
 ## Keyboard
 
-Keys are left to the control while a text field or slider has focus, and while a list or the signal settings are open.
+Keys are left to the control while a text field has focus, and while a list or the signal settings are open. A slider with focus takes only the keys that move it: the arrows, Page Up, Page Down, Home, and End.
 
 | Key | Action |
 | --- | --- |

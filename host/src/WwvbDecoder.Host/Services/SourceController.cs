@@ -39,6 +39,9 @@ public sealed class SourceController(
 
     private static readonly SourceStatus Idle = new(SourceKind.None, "", SourceState.Stopped, "");
 
+    // How the detail starts in the status that tells the page to start over.
+    private const string ResetPrefix = "reset: ";
+
     // How the edge logger's banner line starts: "# wwvb-edge-logger 0.1.0 pin=2".
     private const string BannerPrefix = "# wwvb-edge-logger ";
 
@@ -53,11 +56,30 @@ public sealed class SourceController(
     /// </summary>
     public SourceStatus Status { get; private set; } = Idle;
 
+    // The newest command, which the next one waits for.
+    private Task _lastCommand = Task.CompletedTask;
+
     /// <summary>
-    /// Handles a command sent from the web page to the host.
+    /// Handles a command sent from the web page to the host, after every command before it: a
+    /// command may have to wait for a source to stop, and more can arrive in that time.
     /// </summary>
     /// <param name="command">The command to handle.</param>
-    public async Task HandleAsync(Command command)
+    public Task HandleAsync(Command command)
+    {
+        _lastCommand = HandleAfterAsync(_lastCommand, command);
+        return _lastCommand;
+    }
+
+    private async Task HandleAfterAsync(Task earlier, Command command)
+    {
+        // How the earlier command ended is for whoever sent it. It does not stop this one.
+        await earlier.ConfigureAwait(
+            ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing
+        );
+        await HandleNowAsync(command);
+    }
+
+    private async Task HandleNowAsync(Command command)
     {
         switch (command)
         {
@@ -422,7 +444,7 @@ public sealed class SourceController(
             run.Polarity.Clear();
             ChangeStatus(
                 run,
-                status => status with { Detail = $"reset: {reason}", Warning = run.Warning }
+                status => status with { Detail = ResetPrefix + reason, Warning = run.Warning }
             );
         }
 
@@ -489,11 +511,21 @@ public sealed class SourceController(
     /// changes the detail and the warning while the dispatcher answers a command, and a change
     /// made from a status read outside the lock could undo the other thread's.
     /// </summary>
+    /// <remarks>
+    /// A reset is told once. The page starts over on every status that says so, and a change to
+    /// something else, such as the warning, must not make it start over again.
+    /// </remarks>
     private void ChangeStatus(Func<SourceStatus, SourceStatus> change)
     {
         lock (_statusGate)
         {
-            Status = change(Status) with
+            SourceStatus current = Status.Detail.StartsWith(ResetPrefix, StringComparison.Ordinal)
+                ? Status with
+                {
+                    Detail = "",
+                }
+                : Status;
+            Status = change(current) with
             {
                 Speed = _run?.Source is ReplayEdgeSource replay ? replay.Speed : 1.0,
             };

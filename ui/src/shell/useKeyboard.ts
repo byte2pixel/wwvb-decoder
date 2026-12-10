@@ -6,12 +6,27 @@ import { noiseDemo } from "./noiseDemo";
 import { toggleTheme } from "./theme";
 import { focusStage } from "./transition";
 
-/** True when a key pressed here belongs to the control: a text field, a list, or a slider, which is an `input` too. */
-const takesKeys = (target: EventTarget | null): boolean =>
+/** The controls that every key belongs to: a text field, a list, and what an open button shows. */
+const takesAllKeys =
+  'input:not([type="range"]), textarea, select, [data-slot="select-content"], [data-slot="popover-content"], [aria-haspopup][aria-expanded="true"]';
+
+/** The keys that move a slider. It keeps the focus after a drag, so the others stay the page's. */
+const sliderKeys = [
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "ArrowDown",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+];
+
+/** True when a key pressed here belongs to the control that has focus. */
+const takesKey = (target: EventTarget | null, key: string): boolean =>
   target instanceof Element &&
-  target.closest(
-    'input, textarea, select, [data-slot="select-content"], [data-slot="popover-content"], [aria-haspopup][aria-expanded="true"]',
-  ) !== null;
+  (target.closest(takesAllKeys) !== null ||
+    (target.matches('input[type="range"]') && sliderKeys.includes(key)));
 
 /**
  * Runs the keyboard map for the whole page while the component is mounted. The bridge is for
@@ -25,7 +40,7 @@ export function useKeyboard(bridge: Bridge): void {
       if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) {
         return;
       }
-      if (takesKeys(event.target)) return;
+      if (takesKey(event.target, event.key)) return;
 
       const { focus, drawer, setDrawer } = useAppStore.getState();
       const action = keyAction(event.key, { focus, drawer });
