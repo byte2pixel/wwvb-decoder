@@ -1,12 +1,12 @@
 # Capture file format
 
-A capture is a recording of the edge logger's serial output (see [`serial-protocol.md`](serial-protocol.md)) with a small header. Replay feeds a capture through the same pipeline as a live receiver (ADR-0004), so the demo never depends on live reception.
+A capture is a recording of the edge logger's serial output (see [`serial-protocol.md`](serial-protocol.md)) with a small header. Replay feeds a capture through the same pipeline as a live receiver (ADR-0004), so the app never depends on live reception.
 
 | Role | Implemented in |
 | --- | --- |
-| Writer | `WwvbDecoder.Adapters`, `CaptureWriter`, via the Tools `record` command (construction plan Step 10) |
-| Writer (interim) | Any serial terminal with session logging, plus a hand-added header (Step 9, Task 7) |
-| Reader | `WwvbDecoder.Core`, `ReplayEdgeSource` (Step 11), with `CaptureFile.Open` in Adapters loading the lines |
+| Writer | `WwvbDecoder.Adapters`, `CaptureWriter`, via the Tools `record` command |
+| Writer (by hand) | Any serial terminal with session logging, plus a hand-added header |
+| Reader | `WwvbDecoder.Core`, `ReplayEdgeSource`, with `CaptureFile.Open` in Adapters loading the lines |
 
 ## File name
 
@@ -17,7 +17,7 @@ captures/<YYYY-MM-DD>T<HHMM>Z-<label>.edges.txt
 | Part | Rule | Example |
 | --- | --- | --- |
 | Date and time | UTC, when recording started, minute precision, `Z` suffix | `2026-11-02T0310Z` |
-| Label | Lowercase letters, digits, and hyphens; what and where | `home-west-window`, `desk-rx2`, `office-room-204` |
+| Label | Lowercase letters, digits, and hyphens; what and where | `west-window`, `desk-daytime`, `overnight` |
 | Extension | Always `.edges.txt` | Plain text, UTF-8 (ASCII in practice), LF line endings |
 
 Example: `captures/2026-11-02T0310Z-home-west-window.edges.txt`. Files live under `captures/` in the repository; a night of recording is a few megabytes of text.
@@ -61,7 +61,7 @@ The recorder inserts one line per minute pairing the PC clock with the most rece
 
 Purpose: when a capture is replayed, the decoded WWVB time can be compared with what the PC thought the time was at recording, so the "offset from PC clock" display stays meaningful in replay. The first `# wall` line is written at the first minute boundary after the first edge; a file shorter than a minute may have none.
 
-Terminal-logged captures (Step 9 interim recordings) have no `# wall` lines. They replay normally; the offset display shows "unknown".
+Terminal-logged captures have no `# wall` lines. They replay normally; the offset display shows "unknown".
 
 ## Replay semantics
 

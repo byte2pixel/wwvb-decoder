@@ -43,7 +43,7 @@ interface AppStore extends AppState, UiState {
   /** The pin level that means reduced carrier. The page picks it, high is the host's default. */
   reducedLevel: PinLevel;
   picks: Picks;
-  /** The warning the presenter closed. The banner stays away while the host sends this text. */
+  /** The warning the user closed. The banner stays away while the host sends this text. */
   closedWarning: string | null;
   /**
    * The frame picked in the stage 6 table, by its number since the source reset. Null follows

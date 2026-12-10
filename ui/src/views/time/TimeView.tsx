@@ -54,14 +54,13 @@ export function TimeView({
   const clock = useAppStore((state) => state.clock);
   const source = useAppStore((state) => state.sourceStatus?.source);
   const infoLines = useAppStore((state) => state.infoLines);
-  const dst = useAppStore((state) => state.decodedFrame?.dst);
   const present = usePresent(sourceClock);
 
   const face = clockFace(clock, present);
   const rows = [
     ...lockRows(clock),
     offsetRow(clock, source, infoLines),
-    localTimeRow(decodedTimeMs(clock, present), dst),
+    localTimeRow(decodedTimeMs(clock, present)),
   ];
 
   return (

@@ -9,7 +9,7 @@ public class PolarityWatchTests
 
     private static Symbol Marker(ulong startMicros) => new(startMicros, 800_000, SymbolKind.Marker);
 
-    /// <summary>The frame of the plan's test vector, 2026-12-10T19:30Z, as stage 3 would hand it on.</summary>
+    /// <summary>The frame of the test vector, 2026-12-10T19:30Z, as stage 3 would hand it on.</summary>
     private static IEnumerable<Symbol> FrameSymbols(int minute, bool inverted)
     {
         Frame frame = WwvbFrameEncoder.Encode(

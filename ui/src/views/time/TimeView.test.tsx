@@ -1,8 +1,9 @@
 import { act, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ClockState, DecodedFrame } from "@/protocol/messages";
+import type { ClockState } from "@/protocol/messages";
 import { useAppStore } from "@/state/store";
 import type { SourceClock } from "@/time/sourceClock";
+import { localTimeRow } from "./model";
 import { ClockStatusLine, TimeView } from "./TimeView";
 
 /** Locked on the frame of 19:30, which began 1 s into the source's time. */
@@ -14,25 +15,6 @@ const locked: ClockState = {
   offsetFromPcMs: 37,
   consecutiveAccepted: 3,
   rejectedSinceLastAccepted: 0,
-};
-
-/** The newest decoded frame; the view reads only its DST status. */
-const decodedFrame: DecodedFrame = {
-  frame: {
-    startMicros: 1_000_000,
-    endMicros: 60_800_000,
-    symbols: Array.from({ length: 60 }, () => "zero"),
-  },
-  minute: 30,
-  hour: 19,
-  dayOfYear: 344,
-  year: 26,
-  ut1Sign: "plus",
-  ut1Tenths: 0,
-  leapYear: false,
-  leapSecondPending: false,
-  dst: "standard",
-  errorSeconds: [],
 };
 
 /** A source clock a test moves by hand. */
@@ -59,6 +41,12 @@ const rows = (): (string | null)[][] => {
     term.textContent,
     values[index].textContent,
   ]);
+};
+
+/** The local time row for a UTC time, in whatever time zone the tests run in. */
+const localTime = (utc: string): string[] => {
+  const { label, value } = localTimeRow(Date.parse(utc));
+  return [label, value];
 };
 
 /** The status the view marks as the clock's. */
@@ -89,12 +77,12 @@ describe("TimeView", () => {
       ["Last accepted frame", "—"],
       ["Accepted in a row", "0"],
       ["Offset from the PC clock", "—"],
-      ["Local time, US Central", "—"],
+      ["Local time", "—"],
     ]);
   });
 
   it("shows the decoded time at the source clock's present, with its date and rows", () => {
-    useAppStore.setState({ clock: locked, decodedFrame });
+    useAppStore.setState({ clock: locked });
     // 7.5 s after the frame began.
     render(<TimeView clock={handClock(8_500_000).clock} />);
     nextFrame();
@@ -106,12 +94,12 @@ describe("TimeView", () => {
       ["Last accepted frame", "19:30 UTC"],
       ["Accepted in a row", "3"],
       ["Offset from the PC clock", "+37 ms"],
-      ["Local time, US Central", "13:30:07 CST"],
+      localTime("2026-12-10T19:30:07Z"),
     ]);
   });
 
   it("moves on when the source clock reaches the next second, and not before", () => {
-    useAppStore.setState({ clock: locked, decodedFrame });
+    useAppStore.setState({ clock: locked });
     const { clock, hand } = handClock(8_500_000);
     render(<TimeView clock={clock} />);
     nextFrame();
@@ -124,13 +112,12 @@ describe("TimeView", () => {
     hand.micros = 9_100_000;
     nextFrame();
     expect(screen.getByText("19:30:08")).toBeInTheDocument();
-    expect(rows().at(-1)).toEqual(["Local time, US Central", "13:30:08 CST"]);
+    expect(rows().at(-1)).toEqual(localTime("2026-12-10T19:30:08Z"));
   });
 
   it("shows the recorded offset when the source is a replay", () => {
     useAppStore.setState({
       clock: locked,
-      decodedFrame,
       sourceStatus: {
         source: "replay",
         name: "replay",

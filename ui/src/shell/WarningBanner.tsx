@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useAppStore } from "@/state/store";
 
 /**
- * The host's warning for the presenter, in a row of its own under the app bar. It draws
+ * The host's warning for the user, in a row of its own under the app bar. It draws
  * nothing while there is no warning, and while the host keeps sending the one that was closed.
  */
 export function WarningBanner() {

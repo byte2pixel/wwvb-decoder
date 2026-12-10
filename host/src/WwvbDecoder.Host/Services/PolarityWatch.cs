@@ -16,7 +16,7 @@ namespace WwvbDecoder.Host.Services;
 /// </remarks>
 public sealed class PolarityWatch
 {
-    /// <summary>What the host tells the presenter. The page shows it in its banner.</summary>
+    /// <summary>What the host tells the user. The page shows it in its banner.</summary>
     public const string Warning =
         "The reduced-carrier level looks inverted. Try the other level in the signal settings.";
 

@@ -4,9 +4,9 @@ The Pico 2 edge logger reports every edge on the receiver's data pin as one text
 
 | Side | Implemented in | Role |
 | --- | --- | --- |
-| Firmware | `firmware/` (construction plan Step 9) | Emits the lines |
-| Host codec | `WwvbDecoder.Core`, `EdgeLineCodec` (Step 4) | Parses one line into an edge event |
-| Host adapter | `WwvbDecoder.Adapters`, `SerialEdgeSource` (Step 10) | Owns the port, applies the reset rules |
+| Firmware | `firmware/edge-logger/` | Emits the lines |
+| Host codec | `WwvbDecoder.Core`, `EdgeLineCodec` | Parses one line into an edge event |
+| Host adapter | `WwvbDecoder.Adapters`, `SerialEdgeSource` | Owns the port, applies the reset rules |
 
 The same lines, with a header, form a capture file. See [`capture-format.md`](capture-format.md).
 
@@ -19,7 +19,7 @@ A second Pico, the desk-top transmitter, takes commands from the host. Its contr
 | USB class | CDC ACM (virtual COM port) | Windows binds `usbser.sys` without an INF when the device descriptor uses class 0xEF, subclass 0x02, protocol 0x01 with IADs |
 | Line settings | 8 data bits, no parity, 1 stop bit, no flow control | CDC ignores the baud rate; the host opens the port at 115200 by convention |
 | DTR | Host asserts DTR after opening | The firmware waits for DTR before writing, so a host that does not assert it sees nothing |
-| USB VID / PID | 0xC0DE / 0xCAFE | The Embassy `usb_serial` example values. Not a registered VID; acceptable for a private device that never ships |
+| USB VID / PID | 0xC0DE / 0xCAFE | The Embassy `usb_serial` example values. Not a registered VID; acceptable for a hobby device that is not sold |
 | Manufacturer string | `wwvb-decoder` | |
 | Product string | `wwvb-edge-logger` | Visible in Device Manager |
 | Direction | Device to host only | The host sends nothing. Anything received by the firmware is ignored |
@@ -99,7 +99,7 @@ Replay follows the same rules: a `# session` line in a capture file resets the p
 ## Rate and back-pressure
 
 - Nominal rate: the receiver produces one reduced-carrier pulse per second, so two edges per second, about 30 bytes per second.
-- Noise bursts: a laptop charger or LED driver near the antenna can produce hundreds of edges per second for a while.
+- Noise bursts: a phone charger or LED driver near the antenna can produce hundreds of edges per second for a while.
 - The firmware **never blocks** waiting for USB. Edges are timestamped in the interrupt path and queued; a writer task drains the queue. If the queue (256 entries) is full, the edge is dropped and the dropped counter incremented. Edges closer together than the firmware's wake-up time (a few microseconds) share one line; the firmware detects that from the pin's edge latches and counts at least one as dropped. The count is reported with `# dropped <n>` and reset.
 - The host should treat `# dropped` as a signal-quality indicator (the pulse-measurement stage will also see unpaired edges) and display it, not as an error.
 - There is no flow control and no acknowledgement. CDC over full-speed USB can carry far more than the worst-case burst; the queue exists for scheduling latency, not throughput.
@@ -129,12 +129,12 @@ Reading it: each `H` starts a reduced-carrier pulse at the top of a second, each
 
 ## Transmitter commands
 
-The desk-top transmitter is a second Pico 2 (construction plan Step 14). It sends a 60 kHz carrier, keyed with WWVB frames, into a small coil beside the receiver's antenna, for a room where the real station cannot be received. The PC gives it the time and a few commands over USB serial. This section is the contract between the two sides:
+The desk-top transmitter is a second Pico 2. It sends a 60 kHz carrier, keyed with WWVB frames, into a small coil beside the receiver's antenna, for a place where the real station cannot be received. The PC gives it the time and a few commands over USB serial. This section is the contract between the two sides:
 
 | Side | Implemented in | Role |
 | --- | --- | --- |
-| Firmware | `firmware/transmitter/`, with its logic in `firmware/transmitter-core/` (Step 14) | Keeps the time, keys the carrier, obeys the commands |
-| Host tool | `tx-sync` in `WwvbDecoder.Tools`, with its logic in `TransmitterSession` of `WwvbDecoder.Adapters` (Step 14) | Sends the PC's time and prints the replies |
+| Firmware | `firmware/transmitter/`, with its logic in `firmware/transmitter-core/` | Keeps the time, keys the carrier, obeys the commands |
+| Host tool | `tx-sync` in `WwvbDecoder.Tools`, with its logic in `TransmitterSession` of `WwvbDecoder.Adapters` | Sends the PC's time and prints the replies |
 
 The decoder never talks to the transmitter. It hears it through the receiver and the edge logger, as it hears the real station.
 

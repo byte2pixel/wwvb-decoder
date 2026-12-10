@@ -1,12 +1,12 @@
 # ADR-0005: Seven composable pipeline stages, each with typed input and output
 
-**Date**: 2026-10-31 (recorded from `notes/plan.md`; decision made 2026-10-29 when the repo was scaffolded)
+**Date**: 2026-10-31
 **Status**: accepted
 **Deciders**: Mel Dommer
 
 ## Context
 
-The talk walks through decoding layer by layer and draws a HART parallel at each layer: physical layer, bit timing, mark/space decision, preamble, field parsing, check byte, process value. The visualizer has to show the output of every layer at once. A decoder written as one loop would produce a time and nothing else to look at.
+Decoding a radio time signal goes layer by layer: edges, pulse widths, symbols, frames, fields, validation, and the time. The visualizer has to show the output of every layer at once. A decoder written as one loop would produce a time and nothing else to look at.
 
 ## Decision
 
@@ -29,12 +29,12 @@ Each host stage is its own class with a typed input and a typed output. The visu
 ### Alternative 1: One decoder loop
 - **Pros**: Simplest and fastest to write.
 - **Cons**: No intermediate output to show or test. Noise effects are invisible until the final time is wrong.
-- **Why not**: The talk is about the intermediate steps.
+- **Why not**: The app is about the intermediate steps.
 
 ### Alternative 2: Two coarse stages (signal to symbols, symbols to time)
 - **Pros**: Fewer types and less plumbing.
-- **Cons**: Hides the histogram, the frame grid filling in, and the rejection reasons, which are the three visuals the demo is built around.
-- **Why not**: Too coarse for the slides.
+- **Cons**: Hides the histogram, the frame grid filling in, and the rejection reasons, which are the three visuals the app is built around.
+- **Why not**: Too coarse to show how the decoding works.
 
 ### Alternative 3: Decode in the React page
 - **Pros**: One language for decoding and drawing; no serialized intermediate types.
@@ -45,7 +45,7 @@ Each host stage is its own class with a typed input and a typed output. The visu
 
 ### Positive
 - Each stage is unit-testable in isolation with hand-built inputs.
-- Each stage maps to one slide and one HART parallel.
+- Each stage is one idea, which can be shown and explained on its own.
 - Adding a visualization means adding a subscriber, not touching a stage.
 - Any stage can be fed from replay or synthetic data (ADR-0004).
 
@@ -58,4 +58,4 @@ Each host stage is its own class with a typed input and a typed output. The visu
 - A boundary is drawn in the wrong place, such as glitch filtering landing in symbol classification instead of pulse measurement. Mitigation: stages are small, so moving a responsibility is cheap.
 - C# output types and TypeScript message types drift. Mitigation: one message type per stage, defined once and checked by tests on both sides.
 
-*Amended 2026-11-07 (Step 7):* stage 7's input was "Accepted frames". The clock takes every validation result, because a rejected frame is what moves a locked clock to holding. Stage 6 reports a reason for each failing check, not a single reason (ADR-0006).
+*Amended 2026-11-07:* stage 7's input was "Accepted frames". The clock takes every validation result, because a rejected frame is what moves a locked clock to holding. Stage 6 reports a reason for each failing check, not a single reason (ADR-0006).

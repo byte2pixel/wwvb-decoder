@@ -388,7 +388,7 @@ public class SourceControllerLaunchTests
     [Fact]
     public async Task Hello_AfterStop_StartsNothing()
     {
-        // Arrange: launched, then stopped by the presenter
+        // Arrange: launched, then stopped by the user
         _settings.Remembered = WasRunning with
         {
             Source = SourceKind.Synthetic,
@@ -453,7 +453,7 @@ public class SourceControllerLaunchTests
         await using SourceController controller = CreateController();
         await controller.HandleAsync(new Command.Hello(1));
 
-        // Act: the source's first event is a reset, and then the presenter changes the speed
+        // Act: the source's first event is a reset, and then the user changes the speed
         var reset = await _poster.WaitForAsync(p =>
             p.Payload is SourceStatus { Detail: "reset: start" }
         );
@@ -586,7 +586,7 @@ public class SourceControllerLaunchTests
         await using SourceController controller = CreateController();
         await controller.HandleAsync(new Command.Hello(1));
 
-        // Act: the presenter speeds the capture up, then stops it
+        // Act: the user speeds the capture up, then stops it
         await controller.HandleAsync(new Command.SetReplaySpeed(Speed: 60));
         await controller.HandleAsync(new Command.Stop());
 
@@ -616,7 +616,7 @@ public class SourceControllerLaunchTests
         await using SourceController controller = CreateController();
         await controller.HandleAsync(new Command.Hello(1));
 
-        // Act: the presenter starts the capture on show, which makes it the choice
+        // Act: the user starts the capture on show, which makes it the choice
         await controller.HandleAsync(new Command.SelectReplay(Newest, Speed: 10));
         await controller.HandleAsync(new Command.Hello(1));
 

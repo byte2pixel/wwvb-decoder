@@ -6,15 +6,15 @@
 
 ## Context
 
-The visualizer has to end as a polished, professional interface shown on a projector. Until now the page was the protocol log from Step 8 with plain CSS, and the construction plan asked for "no new heavy dependencies".
+The visualizer has to end as a polished, professional interface that reads well at any size, a projector or a large screen included. Until now the page was a protocol log with plain CSS, and heavy dependencies are unwelcome.
 
 Most of the screen is custom: the signal timeline, the pulse-width distribution, the 60-symbol frame, the decoded-frame table, and the clock. Standard controls are few, about ten: tabs, a select, a slider, a switch, buttons, tooltips, badges.
 
 Constraints that shape the choice:
 
-- The page runs only in WebView2, which is Chromium, and loads from a folder with no network on stage. Fonts and scripts must be bundled.
+- The page runs only in WebView2, which is Chromium, and loads from a folder with no network. Fonts and scripts must be bundled.
 - The repository lints strictly, and the SonarQube Cloud gate asks for 80% coverage on new code.
-- One developer writes it, and the talk is on Dec 10, 2026.
+- One developer writes it.
 - A new tool has to be widely adopted and actively maintained.
 
 ## Decision
@@ -30,7 +30,7 @@ Constraints that shape the choice:
 | Motion | CSS transitions and the View Transitions API. The `motion` package is the approved fallback if those fall short |
 | Tests | Vitest with jsdom, Testing Library, and user-event. Drawing logic is pure functions that return what to draw; the code that paints it is thin |
 | Accessibility | The `jsx-a11y` plugin in oxlint |
-| Development without the host | When `window.chrome.webview` is absent, the page plays a recorded message stream, so every state can be built and tested in a browser. No Storybook before the talk |
+| Development without the host | When `window.chrome.webview` is absent, the page plays a recorded message stream, so every state can be built and tested in a browser. No Storybook for now |
 
 The canvas reads the same theme variables as the rest of the page, so a view cannot drift from the tokens.
 
@@ -70,8 +70,8 @@ Adoption on 2026-11-12, from the GitHub API and the npm registry:
 
 ### Alternative 4: Storybook
 - **Pros**: The standard workshop for building components in isolation.
-- **Cons**: Another build, more configuration, and heavy development dependencies, four weeks before the talk.
-- **Why not**: The recorded message stream covers the same need at a fraction of the setup cost. Worth revisiting after the talk.
+- **Cons**: Another build, more configuration, and heavy development dependencies.
+- **Why not**: The recorded message stream covers the same need at a fraction of the setup cost.
 
 ## Consequences
 
@@ -90,4 +90,4 @@ Adoption on 2026-11-12, from the GitHub API and the npm registry:
 ### Risks
 - shadcn's Base UI variants may not be available at init. Mitigation: use Radix UI, which the same components support.
 - Paint code is hard to cover with tests and could fail the coverage gate. Mitigation: keep the paint layer thin and test the functions that decide what to draw.
-- The bundle could pass the 500 kB gzipped limit in Step 12. Mitigation: the limit counts scripts and styles; fonts load from disk and are not counted.
+- The bundle could grow large. Mitigation: it loads from disk, not over a network.

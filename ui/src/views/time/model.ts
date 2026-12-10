@@ -1,9 +1,4 @@
-import type {
-  ClockState,
-  ClockStatus,
-  DstStatus,
-  Source,
-} from "@/protocol/messages";
+import type { ClockState, ClockStatus, Source } from "@/protocol/messages";
 
 /** What the time panel's clock face reads. */
 export interface ClockFace {
@@ -113,21 +108,8 @@ export function lockRows(clock: ClockState | null): TimeRow[] {
   ];
 }
 
-const HOUR_MS = 3_600_000;
-
 /** A capture's wall-clock line: the PC's UTC time when the source's time was the number after it. */
 const WALL_LINE = /^# wall (\S+) (\d+)$/;
-
-/** US Central time for each DST status. On a switch day the bits do not say whether 02:00 has passed. */
-const CENTRAL: Record<
-  DstStatus,
-  { hours: number; zone: string; approximate: boolean }
-> = {
-  standard: { hours: -6, zone: "CST", approximate: false },
-  dst: { hours: -5, zone: "CDT", approximate: false },
-  beginsToday: { hours: -6, zone: "CST", approximate: true },
-  endsToday: { hours: -5, zone: "CDT", approximate: true },
-};
 
 const signedMs = (ms: number): string =>
   `${ms < 0 ? "-" : "+"}${Math.abs(Math.round(ms))} ms`;
@@ -163,22 +145,23 @@ export function offsetRow(
   };
 }
 
-/** The time in US Central, from the frame's DST bits. */
+/** The time in the PC's time zone, or in `timeZone`, with the zone's short name: `13:30:07 CST`. */
 export function localTimeRow(
   timeMs: number | null,
-  dst: DstStatus | undefined,
+  timeZone?: string,
 ): TimeRow {
-  const label = "Local time, US Central";
-  if (timeMs === null || dst === undefined) return { label, value: NO_VALUE };
+  const label = "Local time";
+  if (timeMs === null) return { label, value: NO_VALUE };
 
-  const { hours, zone, approximate } = CENTRAL[dst];
-  const local = new Date(Math.floor(timeMs / 1000) * 1000 + hours * HOUR_MS)
-    .toISOString()
-    .slice(11, 19);
-  return {
-    label,
-    value: `${local} ${zone}${approximate ? ", approximate" : ""}`,
-  };
+  const local = new Intl.DateTimeFormat("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+    timeZoneName: "short",
+    timeZone,
+  });
+  return { label, value: local.format(timeMs) };
 }
 
 /** The accepted frames in a row that lock the clock. The host's default. */

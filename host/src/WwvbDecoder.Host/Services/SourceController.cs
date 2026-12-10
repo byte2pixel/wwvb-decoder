@@ -116,7 +116,7 @@ public sealed class SourceController(
                 break;
             case Command.SetReducedCarrierLevel level:
                 pipeline.PulseMeasurement.ReducedCarrierLevel = level.Level;
-                // The presenter acted on the warning, or made it moot. The count starts again.
+                // The user acted on the warning, or made it moot. The count starts again.
                 if (_run is { } current && current.Polarity.Clear())
                 {
                     ChangeStatus(status => status with { Warning = current.Warning });
@@ -393,10 +393,7 @@ public sealed class SourceController(
         try
         {
             await pipeline.RunAsync(run.Source, run.Cts.Token);
-            if (ReferenceEquals(_run, run))
-            {
-                ChangeStatus(status => status with { State = SourceState.Stopped, Detail = "" });
-            }
+            ChangeStatus(run, status => status with { State = SourceState.Stopped, Detail = "" });
         }
         catch (OperationCanceledException) when (run.Cts.IsCancellationRequested)
         {
@@ -404,16 +401,10 @@ public sealed class SourceController(
         }
         catch (Exception e)
         {
-            if (ReferenceEquals(_run, run))
-            {
-                ChangeStatus(status =>
-                    status with
-                    {
-                        State = SourceState.Error,
-                        Detail = e.Message,
-                    }
-                );
-            }
+            ChangeStatus(
+                run,
+                status => status with { State = SourceState.Error, Detail = e.Message }
+            );
         }
         finally
         {
@@ -427,38 +418,28 @@ public sealed class SourceController(
 
         void OnReset(string reason)
         {
-            if (ReferenceEquals(_run, run))
-            {
-                // What the symbols said before the reset says nothing about the stream after it.
-                run.Polarity.Clear();
-                ChangeStatus(status =>
-                    status with
-                    {
-                        Detail = $"reset: {reason}",
-                        Warning = run.Warning,
-                    }
-                );
-            }
+            // What the symbols said before the reset says nothing about the stream after it.
+            run.Polarity.Clear();
+            ChangeStatus(
+                run,
+                status => status with { Detail = $"reset: {reason}", Warning = run.Warning }
+            );
         }
 
         void OnSymbol(Symbol symbol)
         {
-            if (ReferenceEquals(_run, run) && run.Polarity.Add(symbol))
+            if (run.Polarity.Add(symbol))
             {
-                ChangeStatus(status => status with { Warning = PolarityWatch.Warning });
+                ChangeStatus(run, status => status with { Warning = PolarityWatch.Warning });
             }
         }
 
         // A frame that was completed shows the level is right.
         void OnFrameSync(FrameSyncEvent frameSync)
         {
-            if (
-                frameSync is FrameSyncEvent.FrameComplete
-                && ReferenceEquals(_run, run)
-                && run.Polarity.Clear()
-            )
+            if (frameSync is FrameSyncEvent.FrameComplete && run.Polarity.Clear())
             {
-                ChangeStatus(status => status with { Warning = run.Warning });
+                ChangeStatus(run, status => status with { Warning = run.Warning });
             }
         }
 
@@ -466,12 +447,11 @@ public sealed class SourceController(
         void OnInfo(string line)
         {
             if (
-                ReferenceEquals(_run, run)
-                && Status.Source == SourceKind.Serial
+                Status.Source == SourceKind.Serial
                 && line.StartsWith(BannerPrefix, StringComparison.Ordinal)
             )
             {
-                ChangeStatus(status => status with { Detail = line });
+                ChangeStatus(run, status => status with { Detail = line });
             }
         }
     }
@@ -494,6 +474,15 @@ public sealed class SourceController(
     private readonly Lock _statusGate = new();
 
     private void SetStatus(SourceStatus status) => ChangeStatus(_ => status);
+
+    /// <summary>Makes the next status for a run, unless a newer run has replaced it.</summary>
+    private void ChangeStatus(Run run, Func<SourceStatus, SourceStatus> change)
+    {
+        if (ReferenceEquals(_run, run))
+        {
+            ChangeStatus(change);
+        }
+    }
 
     /// <summary>
     /// Makes the next status from the current one and posts it, in one step. The pump thread
