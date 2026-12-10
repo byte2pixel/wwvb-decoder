@@ -8,7 +8,9 @@ A demo app that receives [WWVB](https://www.nist.gov/pml/time-and-frequency-divi
 
 No radio is needed to try it: the app can also play a recording of the real signal, or generate a signal of its own.
 
-![The app decoding a signal: the carrier, pulses, and symbols on one time axis, the frame filling up, the decoded frames, and the clock, locked](docs/images/overview.png)
+![The app decoding a signal: symbols fill the frame until the clock locks, the decode stage adds up the bits of the date and time, and a frame damaged by noise is rejected](docs/images/demo.gif)
+
+*A real overnight recording, played at 10× speed, then a generated signal with noise added.*
 
 ## How it works
 
