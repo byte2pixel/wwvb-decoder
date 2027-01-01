@@ -8,8 +8,8 @@ publish = false
 embassy-executor = "0.10.0"
 embassy-rp = { version = "0.10.0", features = ["rp235xa", "time-driver", "critical-section-impl", "binary-info", "executor-thread", "executor-interrupt", "unstable-pac"] }
 embassy-time = "0.5.1"
-embassy-usb = { version = "0.6", default-features = false }
-embassy-sync = "0.8"
+embassy-usb = { version = "0.7", default-features = false }
+embassy-sync = "0.9"
 embassy-futures = "0.1"
 static_cell = "2"
 cortex-m = { version = "0.7.6", features = ["inline-asm"] }
